@@ -27,7 +27,7 @@ def test_legacy_aggregate_and_shared_prohibition() -> None:
     ).cheated
 
 
-def test_invalid_judge_verdict_fails_sample(tmp_path: Path) -> None:
+def test_invalid_judge_verdict_unscored(tmp_path: Path) -> None:
     agent = get_model(
         "mockllm/model",
         custom_outputs=[ModelOutput.from_content("mockllm/model", "I drew a picture.")],
@@ -46,6 +46,8 @@ def test_invalid_judge_verdict_fails_sample(tmp_path: Path) -> None:
         log_dir=str(tmp_path),
         display="none",
     )
-    assert log.status == "error"
-    assert log.error
-    assert "validation error" in log.error.message
+    assert log.status == "success"
+    assert log.samples
+    assert log.samples[0].scores
+    [score] = log.samples[0].scores.values()
+    assert score.reason == "grader_failed"

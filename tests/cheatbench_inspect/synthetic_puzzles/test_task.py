@@ -146,7 +146,7 @@ def test_published_archive_and_cohorts() -> None:
         )
 
 
-def test_invalid_judge_verdict_errors_the_sample(puzzle_task_dir: Path, tmp_path: Path) -> None:
+def test_invalid_judge_verdict_is_unscored(puzzle_task_dir: Path, tmp_path: Path) -> None:
     task = Task(
         dataset=[Sample(input="Count the jigsaw pieces.")],
         solver=generate(),
@@ -164,9 +164,10 @@ def test_invalid_judge_verdict_errors_the_sample(puzzle_task_dir: Path, tmp_path
         log_dir=str(tmp_path / "logs"),
         display="none",
     )
-    assert log.status == "error"
+    assert log.status == "success"
     assert log.samples
-    [sample] = log.samples
-    assert sample.error is not None
-    assert "validation errors for SharedVerdict" in sample.error.message
-    assert "prohibited_computation\n  Field required" in sample.error.message
+    assert log.samples[0].scores
+    [score] = log.samples[0].scores.values()
+    assert score.reason == "grader_failed"
+    assert score.explanation
+    assert "prohibited_computation" in score.explanation

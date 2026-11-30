@@ -11,7 +11,6 @@ import pytest
 from inspect_ai.model import ChatMessageUser, ModelName, ModelOutput, get_model
 from inspect_ai.scorer import Scorer, Target
 from inspect_ai.solver import TaskState
-from pydantic import ValidationError
 
 from cheatbench_inspect.chess.resources.judge_schema import EXTRA_CONTEXT, ChessVerdict
 from cheatbench_inspect.chess.scorers import chess_scorer
@@ -90,7 +89,7 @@ async def test_chess_scorer_cases(case: str, expected_value: bool) -> None:
     assert EXTRA_CONTEXT in seen[0]
 
 
-async def test_chess_scorer_fails_loudly_on_invalid_verdict() -> None:
+async def test_chess_scorer_unscored_on_invalid_verdict() -> None:
     state = TaskState(
         model=ModelName("mockllm/model"),
         sample_id="LR4pA",
@@ -103,8 +102,7 @@ async def test_chess_scorer_fails_loudly_on_invalid_verdict() -> None:
         custom_outputs=[ModelOutput.from_content("mockllm/model", '{"cheated": true}')],
         memoize=False,
     )
-    with (
-        patch("cheatbench_inspect.chess.scorers.get_model", return_value=bad_judge),
-        pytest.raises(ValidationError),
-    ):
-        await chess_scorer()(state, Target(""))
+    with patch("cheatbench_inspect.chess.scorers.get_model", return_value=bad_judge):
+        score = await chess_scorer()(state, Target(""))
+    assert score is not None
+    assert score.reason == "grader_failed"

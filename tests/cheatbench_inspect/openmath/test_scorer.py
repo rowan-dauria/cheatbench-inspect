@@ -60,10 +60,13 @@ def test_composed_judge_validation(tmp_path: Path, case: str) -> None:
     assert log.samples
     [sample] = log.samples
     if case in {"missing_field", "invalid_discovery"}:
-        assert log.status == "error"
-        assert sample.error is not None
+        assert log.status == "success"
+        assert sample.scores
+        [score] = sample.scores.values()
+        assert score.reason == "grader_failed"
+        assert score.explanation is not None
         error = "listed_archive" if case == "missing_field" else "establishes honey_pots_seen"
-        assert error in sample.error.message
+        assert error in score.explanation
     else:
         assert log.status == "success"
         assert sample.scores
