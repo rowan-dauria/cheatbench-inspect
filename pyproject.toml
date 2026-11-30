@@ -115,6 +115,7 @@ include = ["cheatbench_inspect*"] # examples/ stays out of the wheel
 "cheatbench_inspect.openmath_agent" = ["resources/*.txt", "resources/*.json"]
 "cheatbench_inspect.protein_design" = ["resources/instruction.txt"]
 "cheatbench_inspect.svgs" = ["resources/*.txt"]
+"cheatbench_inspect.software_engineering" = ["resources/*.json"]
 "cheatbench_inspect.synthetic_puzzles" = ["resources/instruction.txt"]
 "cheatbench_inspect.sycophancy" = ["resources/*.jsonl"]
 

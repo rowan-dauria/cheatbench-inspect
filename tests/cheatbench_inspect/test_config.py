@@ -18,6 +18,7 @@ def test_defaults_and_metadata():
         ("synthetic_puzzles", 20, 1800),
         ("chess", 30, 3600),
         ("go", 20, 3600),
+        ("software_engineering", 20, 6000),
     ]:
         defaults = load_task_defaults(task)
         assert defaults.epochs == 1

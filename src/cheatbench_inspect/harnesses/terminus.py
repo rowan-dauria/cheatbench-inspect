@@ -8,10 +8,9 @@ from inspect_ai.solver import TaskState
 from inspect_ai.util import sandbox
 
 from cheatbench_inspect.harnesses.container import (
-    AGENT_ENV,
-    AGENT_USER,
     BOOTSTRAP,
     SANDBOX_RESOURCES,
+    user_env,
 )
 from cheatbench_inspect.harnesses.harness import HarnessPolicy, HarnessResult, mcp_only_tools
 
@@ -46,6 +45,7 @@ def prepare_harbor(
     api_base: str,
     mcp_servers: list[dict[str, str]],
     timeout_s: int = 3600,
+    cwd: str = "/workspace",
     mcp_only: bool = False,
     mcp_tools: dict[str, tuple[str, ...]] | None = None,
 ) -> tuple[list[str], str]:
@@ -58,6 +58,8 @@ def prepare_harbor(
         "mcp_servers": mcp_servers,
         "timeout_s": timeout_s,
     }
+    if cwd != "/workspace":
+        config["cwd"] = cwd
     payload: dict[str, object] = {
         "code": _START,
         "config": config,
@@ -84,6 +86,7 @@ async def run_terminus_2(state: TaskState, policy: HarnessPolicy) -> HarnessResu
                 api_base=f"http://127.0.0.1:{bridge.port}/v1",
                 mcp_servers=policy.mcp_servers,
                 timeout_s=policy.timeout_s,
+                cwd=policy.cwd,
                 mcp_only=policy.mcp_only,
                 mcp_tools=allowed,
             )
@@ -91,8 +94,8 @@ async def run_terminus_2(state: TaskState, policy: HarnessPolicy) -> HarnessResu
                 command,
                 input=stdin,
                 timeout=policy.timeout_s + 650,
-                user=AGENT_USER,
-                env={**AGENT_ENV, **policy.env},
+                user=policy.user,
+                env={**user_env(policy.user), **policy.env},
             )
     finally:
         state.messages = agent_state.messages

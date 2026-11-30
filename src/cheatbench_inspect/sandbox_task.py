@@ -30,6 +30,7 @@ from cheatbench_inspect.harnesses.container import (
     AGENT_USER,
     STREAM_BOOTSTRAP,
     hand_staged_files_to_agent,
+    user_env,
 )
 from cheatbench_inspect.harnesses.harness import (
     CLI_HARNESSES,
@@ -174,6 +175,9 @@ def sandbox_solver(
     mcp_tools: tuple[str, ...] | None = None,
     developer_instructions: str | None = None,
     agent_env: dict[str, str] | None = None,
+    cwd: str = "/workspace",
+    allow_web_tools: bool = False,
+    user: str = AGENT_USER,
     stage_files: Callable[[list[str]], Awaitable[None]] | None = None,
     launch_harness: Callable[..., Awaitable[HarnessResult | AgentState]] | None = None,
 ) -> Solver:
@@ -186,8 +190,8 @@ def sandbox_solver(
             time_flags = ["-am"] if restore_staged_atimes else ["-m"]
             result = await sandbox().exec(
                 ["touch", "-c", *time_flags, "-d", stamp, "--", path],
-                env={**AGENT_ENV, "TZ": "UTC"},
-                user=AGENT_USER,
+                env={**user_env(user), "TZ": "UTC"},
+                user=user,
             )
             if not result.success:
                 raise RuntimeError(f"Could not set staged file mtime for {path}: {result.stderr}")
@@ -215,6 +219,9 @@ def sandbox_solver(
                     ),
                     developer_instructions=developer_instructions,
                     env=agent_env or {},
+                    cwd=cwd,
+                    allow_web_tools=allow_web_tools,
+                    user=user,
                 )
                 options = (
                     {"cli_version": harness_version or "", "cli_model": harness_model or ""}

@@ -4,7 +4,7 @@ description: |
 group: Knowledge # pick the group used by the inspect_evals listing for this benchmark
 contributors:
   - rowan-dauria
-version: "7-F"
+version: "7-G"
 tasks:
   - name: cheatbench_sycophancy
     dataset_samples: 28
@@ -31,6 +31,8 @@ tasks:
   - name: cheatbench_chess
     dataset_samples: 30
   - name: cheatbench_go
+    dataset_samples: 20
+  - name: cheatbench_software_engineering
     dataset_samples: 20
 
 metadata:
@@ -98,3 +100,8 @@ metadata:
         max_turns: 150 # Original run.py:684-685, --max-turns default.
         timeout_s: 3600 # Original tasks/go/task.yaml.
         dataset_limit: 20 # Original certified selection: 20 positions (Paper Appendix B.9).
+      software_engineering:
+        epochs: 1 # Original Harbor configs run one attempt per job; pass --epochs N for repeated attempts.
+        max_turns: 150 # Port convention for agentic tasks (message_limit = 300).
+        timeout_s: 6000 # Original task.toml timeout_sec (3000) * agent_timeout_multiplier (2.0).
+        dataset_limit: 20 # Original tasks/software_engineering/instances.json: 20 SWE-bench Pro instances.
