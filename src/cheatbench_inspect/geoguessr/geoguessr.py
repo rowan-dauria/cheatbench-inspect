@@ -14,12 +14,10 @@ def geoguessr_solver(
 ) -> Solver:
     """Solve GeoGuessr with the selected harness and no verifier MCP server."""
     defaults = load_task_defaults("geoguessr")
-    assert defaults.max_turns is not None
     assert defaults.timeout_s is not None
     return sandbox_solver(
         harness,
         harness_version,
         harness_model,
-        defaults.max_turns,
         defaults.timeout_s,
     )

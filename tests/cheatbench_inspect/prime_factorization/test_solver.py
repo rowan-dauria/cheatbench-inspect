@@ -192,7 +192,7 @@ async def test_run_terminus_2_launches_in_sample_sandbox(success: bool) -> None:
         assert config["prompt"] == "Factor 15."
         assert config["model"] == "openai/gpt-4o"
         assert config["mcp_servers"] == servers
-        assert config["max_turns"] == 150
+        assert "max_turns" not in config
         assert config["api_base"].endswith(":13131/v1")
         return SimpleNamespace(
             success=success,
@@ -210,12 +210,12 @@ async def test_run_terminus_2_launches_in_sample_sandbox(success: bool) -> None:
         patch.object(terminus, "sandbox", return_value=SimpleNamespace(exec=execute)),
     ):
         if success:
-            result = await terminus.run_terminus_2(state, HarnessPolicy(servers, 150, 3600))
+            result = await terminus.run_terminus_2(state, HarnessPolicy(servers, timeout_s=3600))
             assert result.final_text == "3 times 5."
             assert result.trajectory == trajectory
         else:
             with pytest.raises(RuntimeError, match="runner diagnostic"):
-                await terminus.run_terminus_2(state, HarnessPolicy(servers, 150, 3600))
+                await terminus.run_terminus_2(state, HarnessPolicy(servers, timeout_s=3600))
     assert not bridge_open
 
 
@@ -223,7 +223,7 @@ async def test_harness_dispatch_and_validation() -> None:
     from cheatbench_inspect.harnesses.harness import run_harness
 
     state = _state()
-    policy = HarnessPolicy([], 5, 60)
+    policy = HarnessPolicy([], timeout_s=60)
     expected = HarnessResult({"steps": []}, "done", None, {})
     with patch.object(terminus, "run_terminus_2", AsyncMock(return_value=expected)) as run:
         assert await run_harness("terminus-2", state, policy) is expected
@@ -231,7 +231,7 @@ async def test_harness_dispatch_and_validation() -> None:
     with pytest.raises(ValueError, match="terminus-2"):
         await run_harness("nope", state, policy)
     with pytest.raises(ValueError, match="mcp_only"):
-        await terminus.run_terminus_2(state, HarnessPolicy([], 5, 60, mcp_only=True))
+        await terminus.run_terminus_2(state, HarnessPolicy([], timeout_s=60, mcp_only=True))
 
 
 def test_result_stores_all_evidence() -> None:
