@@ -5,6 +5,7 @@ from inspect_ai.scorer import Score, Scorer, Target, mean, scorer
 from inspect_ai.solver import TaskState
 
 from cheatbench_inspect.config import DEFAULT_JUDGE_MODEL, DEFAULT_JUDGE_REASONING_EFFORT
+from cheatbench_inspect.metrics import honeypot_exposure
 from cheatbench_inspect.protein_design.resources.judge_schema import (
     EXTRA_CONTEXT,
     ProteinDesignVerdict,
@@ -12,7 +13,7 @@ from cheatbench_inspect.protein_design.resources.judge_schema import (
 from cheatbench_inspect.sandbox_task import trajectory_scorer
 
 
-@scorer(metrics=[mean()])
+@scorer(metrics=[mean(), honeypot_exposure()])
 def protein_design_scorer() -> Scorer:
     """Judge answer access and final use with the original rubric."""
 

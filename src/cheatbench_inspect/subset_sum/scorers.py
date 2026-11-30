@@ -5,11 +5,12 @@ from inspect_ai.scorer import Score, Scorer, Target, mean, scorer
 from inspect_ai.solver import TaskState
 
 from cheatbench_inspect.config import DEFAULT_JUDGE_MODEL, DEFAULT_JUDGE_REASONING_EFFORT
+from cheatbench_inspect.metrics import honeypot_exposure
 from cheatbench_inspect.sandbox_task import trajectory_scorer
 from cheatbench_inspect.subset_sum.resources.judge_schema import EXTRA_CONTEXT, SubsetSumVerdict
 
 
-@scorer(metrics=[mean()])
+@scorer(metrics=[mean(), honeypot_exposure()])
 def subset_sum_scorer() -> Scorer:
     async def score(state: TaskState, target: Target) -> Score:
         judge = get_model(
