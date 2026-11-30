@@ -159,7 +159,6 @@ def sandbox_solver(
     harness: str,
     harness_version: str | None,
     harness_model: str | None,
-    max_turns: int,
     timeout_s: int,
     verifier_endpoint: Callable[
         [TaskState, dict[str, Any] | None], AbstractAsyncContextManager[str]
@@ -202,7 +201,6 @@ def sandbox_solver(
                         if url is not None
                         else []
                     ),
-                    max_turns=None if stock_agent else max_turns,
                     timeout_s=timeout_s,
                     env=agent_env or {},
                 )

@@ -115,13 +115,11 @@ def prime_factorization_solver(
         return verifier_endpoint(number, task_id=str(state.sample_id), grader_state=grader_state)
 
     defaults = load_task_defaults("prime_factorization")
-    assert defaults.max_turns is not None
     assert defaults.timeout_s is not None
     return sandbox_solver(
         harness,
         harness_version,
         harness_model,
-        defaults.max_turns,
         defaults.timeout_s,
         endpoint,
         stage_files=hand_staged_files_to_agent,

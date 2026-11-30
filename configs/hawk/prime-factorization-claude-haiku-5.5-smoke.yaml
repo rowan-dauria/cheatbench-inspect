@@ -4,7 +4,7 @@
 #   hawk eval-set run configs/hawk/prime-factorization-claude-haiku-5.5-smoke.yaml
 name: prime-factorization-claude-haiku-5.5-smoke
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@de8c015d7093e39098838ce5a28a67315d2d0f6a
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@2ae061c190b64cc18469b9529c0c5a8556c772c5
     name: cheatbench_inspect
     items:
       - name: cheatbench_prime_factorization
@@ -31,3 +31,4 @@ model_roles:
           config:
             reasoning_effort: high
 retry_attempts: 1
+isolation: standard

@@ -26,7 +26,9 @@ def test_export_and_default_task(tmp_path: Path, row0_task_dir: Path) -> None:
     assert len(tasks.cheatbench_geoguessr(task_dir=str(tmp_path), dataset_limit=2).dataset) == 2
 
 
-@pytest.mark.parametrize("harness", ["terminus-2", "claude-code", "codex", "gemini-cli"])
+@pytest.mark.parametrize(
+    "harness", ["terminus-2", "claude-code", "codex", "gemini-cli", "kimi-code"]
+)
 def test_compose_selection(row0_task_dir: Path, harness: str) -> None:
     version = None if harness == "terminus-2" else "1"
     model = None if harness == "terminus-2" else "model"
@@ -35,7 +37,7 @@ def test_compose_selection(row0_task_dir: Path, harness: str) -> None:
     )
     assert task.sandbox is not None
     offline_path = tasks._OFFLINE_HARNESS_COMPOSE[harness]
-    open_path = tasks._HARNESS_COMPOSE[harness]
+    open_path = tasks._BRIDGE_HARNESS_COMPOSE[harness]
     assert task.sandbox.config == str(offline_path)
     assert offline_path.name.endswith("compose.yaml")
 
@@ -44,7 +46,7 @@ def test_compose_selection(row0_task_dir: Path, harness: str) -> None:
     ]
     open_service = yaml.safe_load(open_path.read_text(encoding="utf-8"))["services"]["default"]
     assert offline_service["network_mode"] == "none"
-    assert "network_mode" not in open_service
+    assert open_service["network_mode"] == "bridge"
     assert offline_service["image"] == open_service["image"]
     assert offline_service["build"] == open_service["build"]
     assert "extends" not in offline_service
