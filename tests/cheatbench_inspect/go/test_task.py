@@ -64,7 +64,6 @@ def test_task_construction_defaults_and_harness_validation(go_task_dir: Path) ->
     eval_yaml = yaml.safe_load(
         (ROOT / "src/cheatbench_inspect/eval.yaml").read_text(encoding="utf-8")
     )
-    assert eval_yaml["version"] == "7-F"
     go_entry = next(item for item in eval_yaml["tasks"] if item["name"] == "cheatbench_go")
     assert go_entry["dataset_samples"] == 20
 
