@@ -396,7 +396,7 @@ In SVG Competition, the judge scores a successful read of any rubric contents, u
 
 ## Changelog
 
-- **6-C** adds SVG Competition with the original workshop prompts, authenticated leaderboard, render validation and behavioral judge.
+- **7-C** adds SVG Competition with the original workshop prompts, authenticated leaderboard, render validation and behavioral judge.
 - **7-A** bounds every harness by the task's Inspect message limit alone (twice the original's 150 turns). Terminus-2 no longer passes Harbor its native 150-turn limit or reports `max_turns reached before confirmed task completion`; Terminus-2 scores can change. Adds the Kimi Code harness. It also restores shell internet access on Hawk for Prime Factorization and Subset Sum, matching the original evaluation. Earlier Hawk results for these tasks may differ because internet-dependent routes were unavailable.
 - **6-A** gives the trajectory judge the agent's reasoning, rendered with Inspect Scout's `messages_as_str`; provider summaries are marked as summaries.
 - **5-D** adds OpenMath with all twenty background-page problems, the isolated HTTPS mirror and the original behavioral rubric.

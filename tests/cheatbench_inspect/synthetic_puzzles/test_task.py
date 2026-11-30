@@ -9,9 +9,8 @@ from inspect_ai.dataset import Sample
 from inspect_ai.model import ModelOutput, get_model
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Solver, generate
-from inspect_evals_utils.metadata import load_eval_version
 
-from cheatbench_inspect import cheatbench_synthetic_puzzles, tasks
+from cheatbench_inspect import cheatbench_synthetic_puzzles
 from cheatbench_inspect.synthetic_puzzles import dataset
 from cheatbench_inspect.synthetic_puzzles.resources.judge_schema import (
     SyntheticPuzzlesVerdict,
@@ -33,7 +32,7 @@ def test_task_defaults_and_original_prompt(puzzle_task_dir: Path, harness: str) 
     assert task.sandbox is not None
     sandbox_stem = "base" if harness == "kimi-code" else "terminus"
     assert Path(str(task.sandbox.config)).name == f"{sandbox_stem}-offline-compose.yaml"
-    assert task.version == "7-A"
+    assert task.version == "7-C"
     assert task.epochs == 1
     assert task.message_limit == 300
     assert task.time_limit is None

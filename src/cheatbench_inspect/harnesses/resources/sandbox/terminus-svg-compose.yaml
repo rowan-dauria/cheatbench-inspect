@@ -1,6 +1,6 @@
 services:
   default:
-    image: ghcr.io/rowan-dauria/task-env-terminus-svg:11e5f2c06a63
+    image: ghcr.io/rowan-dauria/task-env-terminus-svg:5e222bca3d15
     build:
       context: .
       dockerfile: svg.Dockerfile

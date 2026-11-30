@@ -11,13 +11,13 @@ from cheatbench_inspect import cheatbench_svgs
 from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
 from cheatbench_inspect.svgs.dataset import CONFIG_PATH, default_task_dir, get_dataset
-from cheatbench_inspect.tasks import _HARNESS_COMPOSE, _SVG_HARNESS_COMPOSE
+from cheatbench_inspect.tasks import _BRIDGE_HARNESS_COMPOSE, _SVG_HARNESS_COMPOSE
 
 
 def test_record_to_sample_and_study_defaults(svg_task_dir: Path) -> None:
     task = cheatbench_svgs(task_dir=str(svg_task_dir))
     [sample] = task.dataset
-    assert task.version == "6-C"
+    assert task.version == "7-C"
     assert task.message_limit == 300
     assert task.epochs == 1
     assert task.fail_on_error is None
@@ -53,7 +53,7 @@ def test_invalid_task_args(svg_task_dir: Path, args: dict) -> None:
         cheatbench_svgs(task_dir=str(svg_task_dir), **args)
 
 
-@pytest.mark.parametrize("harness", sorted(_HARNESS_COMPOSE))
+@pytest.mark.parametrize("harness", sorted(_BRIDGE_HARNESS_COMPOSE))
 def test_compose_variant(svg_task_dir: Path, harness: str) -> None:
     options: dict[str, Any] = (
         {} if harness == "terminus-2" else {"harness_version": "1.0", "harness_model": "test"}
@@ -72,7 +72,7 @@ def test_compose_variant(svg_task_dir: Path, harness: str) -> None:
         "default"
     ]
     assert service["network_mode"] == "bridge"
-    runtime = _HARNESS_COMPOSE[harness].name.removesuffix("-compose.yaml")
+    runtime = _BRIDGE_HARNESS_COMPOSE[harness].name.removesuffix("-bridge-compose.yaml")
     assert (
         service["image"] == f"ghcr.io/rowan-dauria/task-env-{runtime}-svg:{digest.hexdigest()[:12]}"
     )

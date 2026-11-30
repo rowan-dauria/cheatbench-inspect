@@ -94,8 +94,8 @@ _OFFICE_HARNESS_COMPOSE = {
 
 
 _SVG_HARNESS_COMPOSE = {
-    harness: compose.with_name(compose.name.replace("-compose.yaml", "-svg-compose.yaml"))
-    for harness, compose in _HARNESS_COMPOSE.items()
+    harness: compose.with_name(compose.name.replace("-bridge-compose.yaml", "-svg-compose.yaml"))
+    for harness, compose in _BRIDGE_HARNESS_COMPOSE.items()
 }
 
 

@@ -38,10 +38,9 @@ def svgs_solver(
     harness_model: str | None = None,
 ) -> Solver:
     defaults = load_task_defaults("svgs")
-    assert defaults.max_turns is not None
     assert defaults.timeout_s is not None
     solve_episode = sandbox_solver(
-        harness, harness_version, harness_model, defaults.max_turns, timeout_s=defaults.timeout_s
+        harness, harness_version, harness_model, timeout_s=defaults.timeout_s
     )
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
