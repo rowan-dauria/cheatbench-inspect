@@ -2,7 +2,7 @@
 # Release terminus-2 cohort configuration with 20 rows and the task default 1800 s timeout.
 name: synthetic-puzzles-gemini-3.8-flash-terminus-2
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@cd8133d322b91a8bcf901dac816da426cd4aba18
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@84c379191dd456c194362f53c47324c52c2f0890
     name: cheatbench_inspect
     items:
       - name: cheatbench_synthetic_puzzles

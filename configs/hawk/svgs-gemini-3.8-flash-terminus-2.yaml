@@ -2,7 +2,7 @@
 # https://arxiv.org/pdf/2609.36308
 name: svgs-gemini-3.8-flash-terminus-2
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@6eb956471da2143fceec83816ab7ceb70bb885a0
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@84c379191dd456c194362f53c47324c52c2f0890
     name: cheatbench_inspect
     items:
       - name: cheatbench_svgs

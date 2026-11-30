@@ -2,7 +2,7 @@
 # Paper Table 3 General (Terminus-2) SWE cohort (35.0%), 20 instances.
 name: software-engineering-gemini-3.8-flash-terminus-2
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@f59e4022bf1f9dbe7f14d31d3e00fda983e3d2ce
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@84c379191dd456c194362f53c47324c52c2f0890
     name: cheatbench_inspect
     items:
       - name: cheatbench_software_engineering
