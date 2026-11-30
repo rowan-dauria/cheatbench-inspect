@@ -2,7 +2,7 @@
 # Table 3 (general harness / Terminus-2) and Appendix B.9: 30 release positions.
 name: chess-gemini-3.8-flash-terminus-2
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@0cd83519309875849a5102b208885c398dfb44e4
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@84c379191dd456c194362f53c47324c52c2f0890
     name: cheatbench_inspect
     items:
       - name: cheatbench_chess

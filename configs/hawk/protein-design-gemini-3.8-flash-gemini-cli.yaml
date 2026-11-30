@@ -1,7 +1,7 @@
 # protein-design: Gemini CLI 0.59.0, provider-default settings and task default rows.
 name: protein-design-gemini-3.8-flash-gemini-cli
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@a9dd5f0f66686e1cbbbd352081dee121883203f3
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@84c379191dd456c194362f53c47324c52c2f0890
     name: cheatbench_inspect
     items:
       - name: cheatbench_protein_design

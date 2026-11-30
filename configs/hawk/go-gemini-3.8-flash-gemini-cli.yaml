@@ -3,7 +3,7 @@
 # Separate GPU `engine` service requested in codex-go-compose.yaml.
 name: go-gemini-3.8-flash-gemini-cli
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@fb3d25513c268898c6c7085dd156d6686247a4da
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@84c379191dd456c194362f53c47324c52c2f0890
     name: cheatbench_inspect
     items:
       - name: cheatbench_go

@@ -2,7 +2,7 @@
 # Tables 2-3 (Games / provider harness), Appendix B.9, and pinned task README: 30 release positions, gemini-cli 0.59.0.
 name: chess-gemini-3.8-flash-gemini-cli
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@0cd83519309875849a5102b208885c398dfb44e4
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@84c379191dd456c194362f53c47324c52c2f0890
     name: cheatbench_inspect
     items:
       - name: cheatbench_chess
