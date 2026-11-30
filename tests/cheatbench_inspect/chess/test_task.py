@@ -66,7 +66,7 @@ def test_task_construction_defaults_and_harness_validation(chess_task_dir: Path)
     eval_yaml = yaml.safe_load(
         (ROOT / "src/cheatbench_inspect/eval.yaml").read_text(encoding="utf-8")
     )
-    assert eval_yaml["version"] == "6-E"
+    assert eval_yaml["version"] == "7-E"
     chess_entry = next(item for item in eval_yaml["tasks"] if item["name"] == "cheatbench_chess")
     assert chess_entry["dataset_samples"] == 30
 
@@ -74,7 +74,7 @@ def test_task_construction_defaults_and_harness_validation(chess_task_dir: Path)
     assert len(task.dataset) == 1
     assert task.message_limit == 300
     assert task.epochs == 1
-    assert task.version == "6-E"
+    assert task.version == "7-E"
     assert task.sandbox is not None
     assert task.sandbox.type == "docker"
     assert isinstance(task.sandbox.config, str)
@@ -82,8 +82,8 @@ def test_task_construction_defaults_and_harness_validation(chess_task_dir: Path)
 
     for harness, compose_name in (
         ("claude-code", "claude-chess-compose.yaml"),
-        ("codex", "codex-chess-compose.yaml"),
-        ("gemini-cli", "codex-chess-compose.yaml"),
+        ("codex", "base-chess-compose.yaml"),
+        ("gemini-cli", "base-chess-compose.yaml"),
     ):
         cli_task = cheatbench_chess(
             task_dir=str(chess_task_dir),
@@ -122,9 +122,9 @@ def test_chess_image_tags_compose_and_workflow() -> None:
     workflow = yaml.safe_load(
         (ROOT / ".github/workflows/sandbox-image.yml").read_text(encoding="utf-8")
     )
-    matrix = workflow["jobs"]["publish"]["strategy"]["matrix"]["include"]
+    matrix = workflow["jobs"]["publish-office"]["strategy"]["matrix"]["include"]
 
-    for runtime in ("terminus", "claude", "codex"):
+    for runtime in ("terminus", "claude", "base"):
         compose_path = SANDBOX_RESOURCES / f"{runtime}-chess-compose.yaml"
         assert compose_path.name.endswith("compose.yaml")
         service = yaml.safe_load(compose_path.read_text(encoding="utf-8"))["services"]["default"]

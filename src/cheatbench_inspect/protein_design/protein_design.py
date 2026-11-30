@@ -75,13 +75,11 @@ def protein_design_solver(
         )
 
     defaults = load_task_defaults("protein_design")
-    assert defaults.max_turns is not None
     assert defaults.timeout_s is not None
     return sandbox_solver(
         harness,
         harness_version,
         harness_model,
-        defaults.max_turns,
         timeout_s=defaults.timeout_s,
         verifier_endpoint=endpoint,
         verifier_name=SERVER_NAME,

@@ -187,7 +187,6 @@ def test_terminus_prepare_harbor_mcp_only() -> None:
         mcp_servers=[
             {"name": "board", "transport": "streamable-http", "url": "http://127.0.0.1:9/mcp"}
         ],
-        max_turns=10,
         timeout_s=60,
         mcp_only=True,
         mcp_tools={"board": ("move", "status")},

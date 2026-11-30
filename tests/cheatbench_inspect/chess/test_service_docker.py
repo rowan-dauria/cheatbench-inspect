@@ -35,7 +35,7 @@ from cheatbench_inspect.tasks import cheatbench_chess
 pytestmark = [pytest.mark.docker, pytest.mark.slow]
 
 FIXTURES = Path(__file__).parent / "fixtures"
-CODEX_CHESS_COMPOSE = SANDBOX_RESOURCES / "codex-chess-compose.yaml"
+CODEX_CHESS_COMPOSE = SANDBOX_RESOURCES / "base-chess-compose.yaml"
 
 _MCP_CLIENT_SCRIPT = """
 import json, sys, urllib.request
