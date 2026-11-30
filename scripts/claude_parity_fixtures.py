@@ -94,7 +94,7 @@ def judge_reply(messages, tools, tool_choice, config):
     return ModelOutput.from_content("mockllm/model", json.dumps(verdict))
 
 
-compose = SANDBOX_RESOURCES / "claude-compose.yaml"
+compose = SANDBOX_RESOURCES / "base-compose.yaml"
 task = Task(
     dataset=[
         Sample(

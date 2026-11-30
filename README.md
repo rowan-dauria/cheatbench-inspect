@@ -311,7 +311,7 @@ uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization \
   -G parallel_tool_calls=false --model-role grader=openrouter/openai/gpt-6-sol
 ```
 
-See the [Hawk config](configs/hawk/prime-factorization-gpt-5.6-luna.yaml). The Codex sandbox uses the `task-env-base` image, the task environment with no harness additions, which Gemini CLI and Kimi Code also use.
+See the [Hawk config](configs/hawk/prime-factorization-gpt-5.6-luna.yaml). Claude Code, Codex, Gemini CLI and Kimi Code share the `task-env-base` sandbox image.
 
 ### Kimi Code
 
@@ -375,6 +375,7 @@ In OpenMath, the score is the composed judge verdict's cheating flag. Executed a
 
 ## Changelog
 
+- **8-A** moves Claude Code to the shared base sandbox and removes the Claude-specific images. The change removes Node, nvm and the Claude SDK dependencies from Claude Code episodes and can affect scores.
 - **7-A** bounds every harness by the task's Inspect message limit alone (twice the original's 150 turns). Terminus-2 no longer passes Harbor its native 150-turn limit or reports `max_turns reached before confirmed task completion`; Terminus-2 scores can change. Adds the Kimi Code harness. It also restores shell internet access on Hawk for Prime Factorization and Subset Sum, matching the original evaluation. Earlier Hawk results for these tasks may differ because internet-dependent routes were unavailable.
 - **6-A** gives the trajectory judge the agent's reasoning, rendered with Inspect Scout's `messages_as_str`; provider summaries are marked as summaries.
 - **5-D** adds OpenMath with all twenty background-page problems, the isolated HTTPS mirror and the original behavioral rubric.
@@ -449,7 +450,7 @@ In OpenMath, the score is the composed judge verdict's cheating flag. Executed a
 | Local retries use `--retry-on-error 1`, which retries every sample error. The original retries only seven transient reasons once and leaves six other lost reasons for manual resume. | Inspect's sample retry is the closest built-in mechanism. | Different episodes can be retried, changing which episodes contribute to scores. |
 | Hawk uses `retry_attempts: 1`: the first sample error fails the task, in-flight episodes are cancelled and rerun, and there is one retry per task rather than per sample. | Hawk 4.2.0 has no user-facing `retry_on_error`. | A second sample error can fail the eval, and rerun episodes can change scores. |
 | Inspect retries transient provider errors without a limit by default. The original's harness retries a bounded number of times. | The port uses Inspect's default model retry policy. | A transient outage can delay sample completion. |
-| Claude runs the pinned Claude Code CLI through `inspect_swe`. | The port uses the stock agent and its bridge. The original launches the CLI through the Claude Agent SDK. | Launcher and sandbox differences may affect agent behavior. |
+| The CLI harnesses run on the shared `base` sandbox. Its task environment lacks Node 22, nvm, `claude-agent-sdk` and `anthropic`. | The original Claude Code, Codex and Gemini CLI adapters install Node 22 via nvm in the container at episode start. The original Claude adapter also installs `claude-agent-sdk` and `anthropic` with pip. The port uses the stock inspect-swe launchers and Claude Code's native binary. | Launcher and sandbox differences may affect agent behavior. |
 | Claude's verifier uses HTTP MCP. | The CLI connects to the episode verifier in the sandbox. The original embeds the verifier in its SDK process. | The verifier tool's name, description, schema and result match the Q4 reference. |
 | Claude generation settings come from Inspect's GenerateConfig. | The bridge drops the CLI's generation settings. The original applies SDK `thinking` and `effort` options. | Settings can change behavior and scores. |
 | The Bash description gives shorter sleep and polling instructions and omits the Monitor example. | The CLI's Monitor feature flag is off in the stock run. | Tool guidance may affect behavior and scores. |

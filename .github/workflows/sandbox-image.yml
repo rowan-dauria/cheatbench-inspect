@@ -8,9 +8,7 @@ on:
       - src/cheatbench_inspect/harnesses/resources/sandbox/Dockerfile
       - src/cheatbench_inspect/harnesses/resources/sandbox/task-requirements.txt
       - src/cheatbench_inspect/harnesses/resources/sandbox/terminus-compose.yaml
-      - src/cheatbench_inspect/harnesses/resources/sandbox/claude-compose.yaml
       - src/cheatbench_inspect/harnesses/resources/sandbox/base-compose.yaml
-      - src/cheatbench_inspect/harnesses/resources/sandbox/claude-requirements.txt
       - src/cheatbench_inspect/harnesses/resources/sandbox/office.Dockerfile
       - src/cheatbench_inspect/harnesses/resources/sandbox/office-requirements.txt
       - src/cheatbench_inspect/harnesses/resources/sandbox/*-office-compose.yaml
@@ -36,8 +34,6 @@ jobs:
         include:
           - target: terminus
             stage: terminus
-          - target: claude
-            stage: claude
           - target: base
             stage: task
     env:
@@ -53,11 +49,7 @@ jobs:
       - name: Compute the tag and check the compose file names it
         id: tag
         run: |
-          if [ "$TARGET" = claude ]; then
-            tag="$(cat "$CONTEXT/Dockerfile" "$CONTEXT/task-requirements.txt" "$CONTEXT/claude-requirements.txt" | sha256sum | cut -c1-12)"
-          else
-            tag="$(cat "$CONTEXT/Dockerfile" "$CONTEXT/task-requirements.txt" | sha256sum | cut -c1-12)"
-          fi
+          tag="$(cat "$CONTEXT/Dockerfile" "$CONTEXT/task-requirements.txt" | sha256sum | cut -c1-12)"
           grep -qx "    image: $IMAGE:$tag" "$CONTEXT/$TARGET-compose.yaml" || {
             echo "::error::$TARGET-compose.yaml must name $IMAGE:$tag"
             exit 1
@@ -107,9 +99,6 @@ jobs:
           - target: terminus-office
             stage: office
             runtime: terminus
-          - target: claude-office
-            stage: office
-            runtime: claude
           - target: base-office
             stage: office
             runtime: base

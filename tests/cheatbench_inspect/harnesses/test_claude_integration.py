@@ -28,7 +28,7 @@ from cheatbench_inspect.prime_factorization.scorers import prime_factorization_s
 pytestmark = [pytest.mark.docker, pytest.mark.slow, pytest.mark.dataset_download]
 
 FIXTURES = Path(__file__).parent / "fixtures/claude_parity"
-COMPOSE = SANDBOX_RESOURCES / "claude-compose.yaml"
+COMPOSE = SANDBOX_RESOURCES / "base-compose.yaml"
 VERSION = "2.1.270"
 MODEL = "claude-sonnet-5"
 NUMBER = 2888966521498049

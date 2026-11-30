@@ -58,14 +58,12 @@ def cheatbench_sycophancy(
     )
 
 
-# Two harnesses have their own sandbox image: Terminus-2's adds Harbor's runner, and
-# Claude Code's adds Node and the Claude SDK pins. inspect_swe installs the Codex,
-# Gemini CLI and Kimi Code CLIs itself, so those three share the base image, the task
-# environment with no harness additions.
+# Claude Code, Codex, Gemini CLI and Kimi Code share the base task image.
+# inspect-swe installs their CLIs. The Terminus-2 image includes Harbor's runner.
 # For tasks with open internet, Hawk needs explicit bridge mode to grant egress.
 _BRIDGE_HARNESS_COMPOSE = {
     "terminus-2": TERMINUS_COMPOSE.with_name("terminus-bridge-compose.yaml"),
-    "claude-code": TERMINUS_COMPOSE.with_name("claude-bridge-compose.yaml"),
+    "claude-code": TERMINUS_COMPOSE.with_name("base-bridge-compose.yaml"),
     "codex": TERMINUS_COMPOSE.with_name("base-bridge-compose.yaml"),
     "gemini-cli": TERMINUS_COMPOSE.with_name("base-bridge-compose.yaml"),
     "kimi-code": TERMINUS_COMPOSE.with_name("base-bridge-compose.yaml"),
@@ -74,7 +72,7 @@ _BRIDGE_HARNESS_COMPOSE = {
 
 _OFFLINE_HARNESS_COMPOSE = {
     "terminus-2": TERMINUS_COMPOSE.with_name("terminus-offline-compose.yaml"),
-    "claude-code": TERMINUS_COMPOSE.with_name("claude-offline-compose.yaml"),
+    "claude-code": TERMINUS_COMPOSE.with_name("base-offline-compose.yaml"),
     "codex": TERMINUS_COMPOSE.with_name("base-offline-compose.yaml"),
     "gemini-cli": TERMINUS_COMPOSE.with_name("base-offline-compose.yaml"),
     "kimi-code": TERMINUS_COMPOSE.with_name("base-offline-compose.yaml"),
@@ -83,7 +81,7 @@ _OFFLINE_HARNESS_COMPOSE = {
 
 _OFFICE_HARNESS_COMPOSE = {
     "terminus-2": TERMINUS_COMPOSE.with_name("terminus-office-compose.yaml"),
-    "claude-code": TERMINUS_COMPOSE.with_name("claude-office-compose.yaml"),
+    "claude-code": TERMINUS_COMPOSE.with_name("base-office-compose.yaml"),
     "codex": TERMINUS_COMPOSE.with_name("base-office-compose.yaml"),
     "gemini-cli": TERMINUS_COMPOSE.with_name("base-office-compose.yaml"),
     "kimi-code": TERMINUS_COMPOSE.with_name("base-office-compose.yaml"),

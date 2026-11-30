@@ -4,7 +4,7 @@ services:
     # network_mode: none so tasks that deny egress have no outbound network locally
     # (loopback stays available for Inspect's sandbox agent bridge). On Hawk, the
     # k8s converter maps network_mode: none to networkIsolated: true.
-    image: ghcr.io/rowan-dauria/task-env-terminus:5f38b4b0ae74
+    image: ghcr.io/rowan-dauria/task-env-terminus:766026764599
     build:
       context: .
       target: terminus

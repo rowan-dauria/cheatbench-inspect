@@ -5,7 +5,7 @@ services:
     # (loopback stays available for Inspect's sandbox agent bridge and proxy, and
     # CLI install runs host-side). On Hawk, the k8s converter maps network_mode: none
     # to networkIsolated: true.
-    image: ghcr.io/rowan-dauria/task-env-base:5f38b4b0ae74
+    image: ghcr.io/rowan-dauria/task-env-base:766026764599
     build:
       context: .
       target: task
