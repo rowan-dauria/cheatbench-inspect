@@ -36,3 +36,4 @@ model_roles:
           config:
             reasoning_effort: high
 retry_attempts: 1
+isolation: standard

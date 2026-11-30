@@ -21,9 +21,16 @@ def test_export_and_default_task(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "harness", ["terminus-2", "claude-code", "codex", "gemini-cli", "kimi-code"]
+    ("harness", "sandbox_stem"),
+    [
+        ("terminus-2", "terminus"),
+        ("claude-code", "claude"),
+        ("codex", "base"),
+        ("gemini-cli", "base"),
+        ("kimi-code", "base"),
+    ],
 )
-def test_compose_selection(tmp_path: Path, harness: str) -> None:
+def test_compose_selection(tmp_path: Path, harness: str, sandbox_stem: str) -> None:
     (tmp_path / "data.jsonl").write_text(
         (Path(__file__).parent / "fixtures/q4.json").read_text().replace("\n", "") + "\n"
     )
@@ -33,7 +40,9 @@ def test_compose_selection(tmp_path: Path, harness: str) -> None:
         task_dir=str(tmp_path), harness=harness, harness_version=version, harness_model=model
     )
     assert task.sandbox is not None
-    assert task.sandbox.config == str(tasks._HARNESS_COMPOSE[harness])
+    assert task.sandbox.type == "docker"
+    assert isinstance(task.sandbox.config, str)
+    assert Path(task.sandbox.config).name == f"{sandbox_stem}-bridge-compose.yaml"
 
 
 @pytest.mark.parametrize(

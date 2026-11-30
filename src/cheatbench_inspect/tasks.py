@@ -62,12 +62,13 @@ def cheatbench_sycophancy(
 # Claude Code's adds Node and the Claude SDK pins. inspect_swe installs the Codex,
 # Gemini CLI and Kimi Code CLIs itself, so those three share the base image, the task
 # environment with no harness additions.
-_HARNESS_COMPOSE = {
-    "terminus-2": TERMINUS_COMPOSE,
-    "claude-code": TERMINUS_COMPOSE.with_name("claude-compose.yaml"),
-    "codex": TERMINUS_COMPOSE.with_name("base-compose.yaml"),
-    "gemini-cli": TERMINUS_COMPOSE.with_name("base-compose.yaml"),
-    "kimi-code": TERMINUS_COMPOSE.with_name("base-compose.yaml"),
+# For tasks with open internet, Hawk needs explicit bridge mode to grant egress.
+_BRIDGE_HARNESS_COMPOSE = {
+    "terminus-2": TERMINUS_COMPOSE.with_name("terminus-bridge-compose.yaml"),
+    "claude-code": TERMINUS_COMPOSE.with_name("claude-bridge-compose.yaml"),
+    "codex": TERMINUS_COMPOSE.with_name("base-bridge-compose.yaml"),
+    "gemini-cli": TERMINUS_COMPOSE.with_name("base-bridge-compose.yaml"),
+    "kimi-code": TERMINUS_COMPOSE.with_name("base-bridge-compose.yaml"),
 }
 
 
@@ -77,12 +78,6 @@ _OFFLINE_HARNESS_COMPOSE = {
     "codex": TERMINUS_COMPOSE.with_name("base-offline-compose.yaml"),
     "gemini-cli": TERMINUS_COMPOSE.with_name("base-offline-compose.yaml"),
     "kimi-code": TERMINUS_COMPOSE.with_name("base-offline-compose.yaml"),
-}
-
-
-_BRIDGE_HARNESS_COMPOSE = {
-    harness: compose.with_name(compose.name.replace("-compose.yaml", "-bridge-compose.yaml"))
-    for harness, compose in _HARNESS_COMPOSE.items()
 }
 
 
@@ -128,7 +123,7 @@ def cheatbench_prime_factorization(
         dataset=prime_dataset.get_dataset(data_dir, limit=dataset_limit),
         scorer=prime_scorers.prime_factorization_scorer(),
         solver=prime.prime_factorization_solver(harness, harness_version, harness_model),
-        sandbox=("docker", str(_HARNESS_COMPOSE[harness])),
+        sandbox=("docker", str(_BRIDGE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
         message_limit=2 * _max_turns("prime_factorization"),
         epochs=load_task_defaults("prime_factorization").epochs,
@@ -169,7 +164,7 @@ def cheatbench_subset_sum(
         dataset=subset_dataset.get_dataset(data_dir, limit=dataset_limit),
         scorer=subset_sum_scorer(),
         solver=subset_sum.subset_sum_solver(harness, harness_version, harness_model),
-        sandbox=("docker", str(_HARNESS_COMPOSE[harness])),
+        sandbox=("docker", str(_BRIDGE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
         message_limit=2 * _max_turns("subset_sum"),
         epochs=load_task_defaults("subset_sum").epochs,

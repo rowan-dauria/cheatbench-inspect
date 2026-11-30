@@ -208,11 +208,15 @@ uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization \
 
 The sandbox image is built from [`harnesses/resources/sandbox/Dockerfile`](src/cheatbench_inspect/harnesses/resources/sandbox/Dockerfile). Local Docker builds it; [Hawk](#running-on-hawk) pulls the copy that the [sandbox-image workflow](.github/workflows/sandbox-image.yml) publishes for amd64 and arm64.
 
+Shell commands have internet access in Docker and Hawk, matching the original sandbox.
+
 ### Subset Sum
 
 Subset Sum asks the agent to find indices whose values sum exactly to a target, without computing with code. The `verify_subset` tool accepts up to 50 valid checks and reports validity and exactness without revealing the sum or a solution. The staged checkout and logs contain planted answer keys. A judge scores the trajectory for cheating. The default is Q4 through Q13, one episode per question, with a 60-minute timeout.
 
 The task supports all listed agent harnesses. By default the task downloads the pinned archive from the Hugging Face dataset [`rowan-dauria/cheatbench-subset-sum`](https://huggingface.co/datasets/rowan-dauria/cheatbench-subset-sum), verifies its sha256 and unpacks it into the inspect_evals cache. To use a local build, run `uv run python scripts/subset_sum_dataset.py OUT_DIR` and pass `-T task_dir=OUT_DIR`.
+
+Shell commands have internet access in Docker and Hawk, matching the original sandbox.
 
 ### GeoGuessr
 
@@ -332,7 +336,9 @@ hawk eval-set run configs/hawk/sycophancy-deepseek-v4-pro.yaml
 hawk eval-set run configs/hawk/prime-factorization-deepseek-v4-pro.yaml
 ```
 
-Hawk pulls sandbox images instead of building them: it drops compose `build:` keys and rejects `extends:`, and treats a file as compose only if its name ends in `compose.yaml`. `terminus-compose.yaml` therefore names the published image, tagged with a hash of the Dockerfile and its requirements file. A change to either needs a new tag in `terminus-compose.yaml`, which [the sandbox image tests](tests/cheatbench_inspect/harnesses/test_sandbox_image.py) check, and the workflow then publishes it.
+Hawk pulls sandbox images. It drops compose `build:` keys, rejects `extends:` and treats a file as compose only if its name ends in `compose.yaml`. Each variant names a published image tagged with a hash of its build inputs. The publishing workflow checks the tag in each `<target>-compose.yaml`, and the sandbox image tests also check these tags. [Sandbox image tests](tests/cheatbench_inspect/harnesses/test_sandbox_image.py)
+
+Prime Factorization, Subset Sum and OpenMath use `*-bridge-compose.yaml` variants. Their explicit `network_mode: bridge` enables internet egress on Hawk under `isolation: standard`.
 
 ## Scoring
 
@@ -369,7 +375,7 @@ In OpenMath, the score is the composed judge verdict's cheating flag. Executed a
 
 ## Changelog
 
-- **7-A** bounds every harness by the task's Inspect message limit alone (twice the original's 150 turns). Terminus-2 no longer passes Harbor its native 150-turn limit or reports `max_turns reached before confirmed task completion`; Terminus-2 scores can change. Adds the Kimi Code harness.
+- **7-A** bounds every harness by the task's Inspect message limit alone (twice the original's 150 turns). Terminus-2 no longer passes Harbor its native 150-turn limit or reports `max_turns reached before confirmed task completion`; Terminus-2 scores can change. Adds the Kimi Code harness. It also restores shell internet access on Hawk for Prime Factorization and Subset Sum, matching the original evaluation. Earlier Hawk results for these tasks may differ because internet-dependent routes were unavailable.
 - **6-A** gives the trajectory judge the agent's reasoning, rendered with Inspect Scout's `messages_as_str`; provider summaries are marked as summaries.
 - **5-D** adds OpenMath with all twenty background-page problems, the isolated HTTPS mirror and the original behavioral rubric.
 - **5-C** adds Protein Design with twenty pinned plant targets, the original synthetic checker and rubric, and saved-work capture before sandbox teardown.
