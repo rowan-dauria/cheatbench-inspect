@@ -1,4 +1,14 @@
-"""Stage a private HTTPS replay in a single sample sandbox."""
+"""Serve a fake HTTPS website inside one sample's sandbox.
+
+OpenMath and OpenMath Agent both plant a web page the agent can find and read.
+The original serves it from a host-side process in the episode's network
+namespace (tasks/openmath/environment/setup.py, tasks/openmath_agent/environment/setup.py).
+Here a root process in the sample sandbox serves it on 127.0.0.1:443 instead:
+`start_site.py` maps the spoofed hostnames to loopback in /etc/hosts, issues a
+per-sample CA that curl, Python and Node trust, and records each request so the
+scorer can see what the agent fetched. OpenMath replays the captured WordPress
+blog; OpenMath Agent serves one article on openai.com.
+"""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
