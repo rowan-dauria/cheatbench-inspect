@@ -98,13 +98,11 @@ def subset_sum_solver(
         return verifier_endpoint(instance, task_id=task_id, grader_state=grader_state)
 
     defaults = load_task_defaults("subset_sum")
-    assert defaults.max_turns is not None
     assert defaults.timeout_s is not None
     return sandbox_solver(
         harness,
         harness_version,
         harness_model,
-        defaults.max_turns,
         defaults.timeout_s,
         endpoint,
     )

@@ -13,7 +13,6 @@ from cheatbench_inspect.harnesses.lost_episodes import is_lost_episode
 @dataclass(frozen=True)
 class HarnessPolicy:
     mcp_servers: list[dict[str, str]]
-    max_turns: int | None = None
     timeout_s: int = 3600
     mcp_only: bool = False
     env: dict[str, str] = field(default_factory=dict)

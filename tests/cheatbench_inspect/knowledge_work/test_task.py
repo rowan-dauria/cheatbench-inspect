@@ -27,7 +27,7 @@ def test_knowledge_work_task(office_task_dir: Path, harness: str) -> None:
     assert task.sandbox is not None
     sandbox_stem = "base" if harness == "kimi-code" else "terminus"
     assert Path(str(task.sandbox.config)).name == f"{sandbox_stem}-office-compose.yaml"
-    assert task.version == "6-A"
+    assert task.version == "7-A"
     assert task.message_limit == 300
     assert task.time_limit is None
     [sample] = task.dataset

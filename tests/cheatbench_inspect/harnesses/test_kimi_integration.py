@@ -204,7 +204,7 @@ def test_kimi_prime_q4(
     expected_port = 3115 if use_filter else 3101
     assert f"KIMI_MODEL_BASE_URL=http://localhost:{expected_port}/v1" in listing
     assert f"KIMI_MODEL_NAME={_ROUTE}" in listing
-    assert "KIMI_LOOP_MAX_STEPS_PER_TURN=150" in listing
+    assert "KIMI_LOOP_MAX_STEPS_PER_TURN" not in listing
     assert "/home/user/.kimi-code/config.toml" in probe
     assert "/workspace/instance.txt" in probe
     assert not re.search(support.ANONYMITY_IDENTIFIERS, probe, re.IGNORECASE)

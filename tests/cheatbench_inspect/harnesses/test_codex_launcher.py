@@ -105,7 +105,7 @@ def test_validate_responses_route_rejects_non_responses_models(make_model: Any) 
 async def test_harness_codex_dispatch_and_option_validation() -> None:
     validate_harness("codex")
     state = _state()
-    policy = HarnessPolicy([], 10, 60)
+    policy = HarnessPolicy([], timeout_s=60)
     expected = AgentState(messages=[])
 
     with patch.object(codex, "run_codex", AsyncMock(return_value=expected)) as run:
@@ -182,7 +182,7 @@ def test_prime_task_codex_argument_validation_and_compose(tmp_path: Path) -> Non
 
 @pytest.mark.parametrize("summary", ["detailed", "none", None])
 def test_codex_cli_reasoning_overrides(summary: Literal["detailed", "none"] | None) -> None:
-    policy = HarnessPolicy([], 10, 60)
+    policy = HarnessPolicy([], timeout_s=60)
     overrides = codex._config_overrides(
         policy, GenerateConfig(reasoning_effort="medium", reasoning_summary=summary)
     )

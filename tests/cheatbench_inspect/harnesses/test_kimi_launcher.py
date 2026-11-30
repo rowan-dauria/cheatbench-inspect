@@ -13,19 +13,17 @@ import cheatbench_inspect.harnesses.kimi_code as launcher
 from cheatbench_inspect.harnesses.harness import HarnessPolicy, run_harness, validate_harness
 
 
-@pytest.mark.parametrize("max_turns", [None, 150])
-async def test_launcher(max_turns: int | None) -> None:
+@pytest.mark.parametrize("previous_port", [None, 3114])
+async def test_launcher(previous_port: int | None) -> None:
     state = AgentState(messages=[])
     policy = HarnessPolicy(
         [{"name": "verifier", "url": "http://localhost:123/mcp"}],
-        max_turns=max_turns,
         env={"NODE_EXTRA_CA_CERTS": "/tmp/router.pem"},
     )
     agent = AsyncMock(return_value=state)
     box = MagicMock()
     box.exec = AsyncMock(return_value=MagicMock(success=True))
     box.write_file = AsyncMock()
-    previous_port = 3114 if max_turns else None
     sample_store = {} if previous_port is None else {"kimi_code_model_port": previous_port}
     with (
         patch.object(launcher, "kimi_code", return_value=agent) as factory,
@@ -52,8 +50,6 @@ async def test_launcher(max_turns: int | None) -> None:
         "KIMI_CODE_NO_AUTO_UPDATE": "1",
         "NO_COLOR": "1",
     }
-    if max_turns is not None:
-        env["KIMI_LOOP_MAX_STEPS_PER_TURN"] = str(max_turns)
     factory.assert_called_once_with(
         version="0.43.0",
         max_context_size=262_144,

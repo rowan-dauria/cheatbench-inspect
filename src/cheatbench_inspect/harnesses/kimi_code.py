@@ -61,8 +61,6 @@ async def run_kimi_code(
         "KIMI_CODE_NO_AUTO_UPDATE": "1",
         "NO_COLOR": "1",
     }
-    if policy.max_turns:
-        env["KIMI_LOOP_MAX_STEPS_PER_TURN"] = str(policy.max_turns)
 
     # KIMI_MODEL_NAME sets the CLI name. The stock bridge defaults to the active eval model.
     agent = kimi_code(

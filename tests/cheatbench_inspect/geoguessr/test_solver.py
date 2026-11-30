@@ -45,7 +45,7 @@ async def test_geoguessr_solver_runs_without_verifier(harness: str, fail: bool) 
         events.append(("run", name))
         assert st is state
         assert policy.mcp_servers == []
-        assert policy.max_turns == (150 if harness in {"terminus-2", "kimi-code"} else None)
+        assert not hasattr(policy, "max_turns")
         assert policy.timeout_s == 3600
         assert policy.mcp_only is False
         if harness in {"claude-code", "codex", "gemini-cli", "kimi-code"}:

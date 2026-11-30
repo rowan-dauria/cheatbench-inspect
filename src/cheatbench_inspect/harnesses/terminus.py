@@ -40,7 +40,6 @@ def prepare_harbor(
     model: str,
     api_base: str,
     mcp_servers: list[dict[str, str]],
-    max_turns: int | None = None,
     timeout_s: int = 3600,
 ) -> tuple[list[str], str]:
     """Return the sandbox command and the JSON document to send on its stdin."""
@@ -52,7 +51,6 @@ def prepare_harbor(
             "model": model,
             "api_base": api_base,
             "mcp_servers": mcp_servers,
-            "max_turns": max_turns,
             "timeout_s": timeout_s,
         },
         "extension": (_RESOURCES / "image_extension.py").read_text(),
@@ -74,7 +72,6 @@ async def run_terminus_2(state: TaskState, policy: HarnessPolicy) -> HarnessResu
                 model=str(state.model),
                 api_base=f"http://127.0.0.1:{bridge.port}/v1",
                 mcp_servers=policy.mcp_servers,
-                max_turns=policy.max_turns,
                 timeout_s=policy.timeout_s,
             )
             result = await sandbox().exec(

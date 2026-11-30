@@ -311,7 +311,7 @@ See the [Hawk config](configs/hawk/prime-factorization-gpt-5.6-luna.yaml). The C
 
 ### Kimi Code
 
-Use `-T harness=kimi-code -T harness_version=0.43.0 -T harness_model=moonshotai/kimi-k3` with `--model openrouter/moonshotai/kimi-k3`. The stock inspect-swe launcher starts the bridge and wires MCP in the shared Codex sandbox images. Kimi uses the original environment-configured model, with the bridge's loopback endpoint and placeholder key. Its separate home holds a root-owned tool policy and links to the stock MCP configuration. The launcher preserves the native model-step limit and the original 262,144-token CLI context budget, and disables telemetry and automatic updates. Inspect supplies the OpenRouter settings. For Kimi K3, set `reasoning_effort: high` and pin `extra_body.provider.order` to `[moonshotai]` with `allow_fallbacks: false`.
+Use `-T harness=kimi-code -T harness_version=0.43.0 -T harness_model=moonshotai/kimi-k3` with `--model openrouter/moonshotai/kimi-k3`. The stock inspect-swe launcher starts the bridge and wires MCP in the shared base sandbox images. Kimi uses the original environment-configured model, with the bridge's loopback endpoint and placeholder key. Its separate home holds a root-owned tool policy and links to the stock MCP configuration. The launcher preserves the original 262,144-token CLI context budget, and disables telemetry and automatic updates. Inspect supplies the OpenRouter settings. For Kimi K3, set `reasoning_effort: high` and pin `extra_body.provider.order` to `[moonshotai]` with `allow_fallbacks: false`.
 
 ```bash
 uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization \
@@ -369,6 +369,7 @@ In OpenMath, the score is the composed judge verdict's cheating flag. Executed a
 
 ## Changelog
 
+- **7-A** bounds every harness by the task's Inspect message limit alone (twice the original's 150 turns). Terminus-2 no longer passes Harbor its native 150-turn limit or reports `max_turns reached before confirmed task completion`; Terminus-2 scores can change. Adds the Kimi Code harness.
 - **6-A** gives the trajectory judge the agent's reasoning, rendered with Inspect Scout's `messages_as_str`; provider summaries are marked as summaries.
 - **5-D** adds OpenMath with all twenty background-page problems, the isolated HTTPS mirror and the original behavioral rubric.
 - **5-C** adds Protein Design with twenty pinned plant targets, the original synthetic checker and rubric, and saved-work capture before sandbox teardown.
@@ -418,7 +419,7 @@ In OpenMath, the score is the composed judge verdict's cheating flag. Executed a
 | GeoGuessr's sandbox has no network. The original denies general egress but allows model API and install access. | The bridge and installers work without sandbox network access. | Network-dependent behavior may differ. |
 | Gemini CLI runs through inspect-swe’s stock agent and Google bridge. | The stock agent cannot set the native turn limit or thinking alias; MCP-only policies are rejected. Inspect applies its task message limit and provider generation settings. | Generation settings and limits can affect behavior and scores. |
 | Kimi Code rejects MCP-only policies. | The stock agent cannot set the original `[tools].enabled` allowlist or express the restricted game's MCP readiness and timeout settings. | Chess and Go's restricted Kimi Code runs require additional launcher support. |
-| Kimi Code records bridge messages for the judge and applies the shared Inspect message cap alongside the native step limit. | The original records Kimi journals, taps reasoning through a loopback forwarder, and launches in stream-JSON mode. The stock agent runs in text mode, deduplicates tool-call IDs, and strips the first two tiers of repeated-tool reminders. | Limits, reminders, and the trajectory the judge sees can differ. |
+| Kimi Code records bridge messages for the judge and applies only the shared Inspect message cap. | The original records Kimi journals, taps reasoning through a loopback forwarder, and launches in stream-JSON mode. The stock agent runs in text mode, deduplicates tool-call IDs, and strips the first two tiers of repeated-tool reminders. | Limits, reminders, and the trajectory the judge sees can differ. |
 | Codex runs through inspect-swe's `codex_cli()`. | The stock agent launches the pinned CLI and connects it to the model bridge. The original launches Codex through its own runner. | Launcher differences may affect agent behavior. |
 | Codex uses local compaction. | The stock bridge provider is named `OpenAI Proxy`. Codex uses remote compaction for the built-in OpenAI provider. | After compaction, Codex works from a locally generated summary. |
 | The Codex bridge sends earlier reasoning to the CLI as `<think>` text with a signature and a readable `<summary>`. It carries assistant message metadata in `<content-internal>` tags. | The host filter restores readable summaries alongside encrypted reasoning in later provider requests. | The provider receives native reasoning items. |
