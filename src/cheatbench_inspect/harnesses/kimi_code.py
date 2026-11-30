@@ -46,7 +46,7 @@ async def run_kimi_code(
         raise ValueError("kimi-code cannot restrict tools to MCP servers")
 
     await _prepare_kimi_home()
-    # inspect-swe 0.2.72 chooses this port and records it when the agent starts.
+    # inspect-swe 0.3.3 chooses this port and records it when the agent starts.
     # Its config is generated after the bridge starts, and env values are literal.
     port = store().get("kimi_code_model_port", 3100) + 1
     env = {
