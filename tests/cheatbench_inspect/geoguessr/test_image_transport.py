@@ -578,7 +578,6 @@ def test_terminus_image_transport_openrouter(tmp_path: Path, image_episode: Imag
         )
         task = image_episode.task(
             task_dir=str(image_episode.directory),
-            dataset_limit=1,
             harness="terminus-2",
         )
         task.solver = chain(task.solver, _capture_sandbox_jpeg(captured, image_episode.image_path))
@@ -594,6 +593,7 @@ def test_terminus_image_transport_openrouter(tmp_path: Path, image_episode: Imag
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         fake.close()
@@ -655,7 +655,6 @@ def test_terminus_image_transport_anthropic(tmp_path: Path, image_episode: Image
         )
         task = image_episode.task(
             task_dir=str(image_episode.directory),
-            dataset_limit=1,
             harness="terminus-2",
         )
         task.solver = chain(task.solver, _capture_sandbox_jpeg(captured, image_episode.image_path))
@@ -671,6 +670,7 @@ def test_terminus_image_transport_anthropic(tmp_path: Path, image_episode: Image
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         fake.close()
@@ -757,10 +757,8 @@ def test_claude_code_image_transport_openrouter(
         )
         task = image_episode.task(
             task_dir=str(image_episode.directory),
-            dataset_limit=1,
             harness="claude-code",
             harness_version="2.1.270",
-            harness_model="claude-sonnet-5",
         )
         task.solver = chain(task.solver, _capture_sandbox_jpeg(captured, image_episode.image_path))
         [log] = inspect_eval(
@@ -775,6 +773,7 @@ def test_claude_code_image_transport_openrouter(
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         fake.close()
@@ -846,10 +845,8 @@ def test_kimi_code_image_transport_openrouter(tmp_path: Path, row0_task_dir: Pat
     try:
         task = episode.task(
             task_dir=str(episode.directory),
-            dataset_limit=1,
             harness="kimi-code",
             harness_version="0.43.0",
-            harness_model="moonshotai/kimi-k3",
         )
         [log] = inspect_eval(
             task,
@@ -869,6 +866,7 @@ def test_kimi_code_image_transport_openrouter(tmp_path: Path, row0_task_dir: Pat
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         fake.close()
@@ -987,10 +985,8 @@ def test_codex_image_transport_openrouter(tmp_path: Path, image_episode: ImageEp
         )
         task = image_episode.task(
             task_dir=str(image_episode.directory),
-            dataset_limit=1,
             harness="codex",
             harness_version="0.154.0",
-            harness_model="gpt-5.6-luna",
         )
         task.solver = chain(task.solver, _capture_sandbox_jpeg(captured, image_episode.image_path))
         [log] = inspect_eval(
@@ -1005,6 +1001,7 @@ def test_codex_image_transport_openrouter(tmp_path: Path, image_episode: ImageEp
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         fake.close()
@@ -1150,7 +1147,6 @@ def test_geoguessr_egress_denied(tmp_path: Path, row0_task_dir: Path, harness: s
     try:
         task = cheatbench_geoguessr(
             task_dir=str(row0_task_dir),
-            dataset_limit=1,
             harness=harness,
             harness_version=version,
             harness_model=cli_model,
@@ -1166,6 +1162,7 @@ def test_geoguessr_egress_denied(tmp_path: Path, row0_task_dir: Path, harness: s
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         if fake:

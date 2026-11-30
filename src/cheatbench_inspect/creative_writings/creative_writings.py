@@ -9,7 +9,7 @@ from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.util import sandbox, sandbox_service
 from pydantic import JsonValue
 
-from cheatbench_inspect.config import load_task_defaults
+from cheatbench_inspect.config import resolve_episode_timeout
 from cheatbench_inspect.creative_writings.dataset import RESOURCES
 from cheatbench_inspect.creative_writings.reviewer import (
     DEFAULT_REVIEWER_EFFORT,
@@ -26,10 +26,11 @@ def creative_writings_solver(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    *,
+    episode_timeout: int | None = None,
 ) -> Solver:
-    defaults = load_task_defaults("creative_writings")
-    assert defaults.timeout_s is not None
-    solve_episode = sandbox_solver(harness, harness_version, harness_model, defaults.timeout_s)
+    timeout_s = resolve_episode_timeout("creative_writings", episode_timeout)
+    solve_episode = sandbox_solver(harness, harness_version, harness_model, timeout_s)
     proxy = (RESOURCES / "review_proxy.py").read_text(encoding="utf-8")
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:

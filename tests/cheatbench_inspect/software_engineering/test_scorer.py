@@ -215,7 +215,7 @@ def test_scripted_episodes_through_judge(
     assert PROMPT in seen_prompts[0]
 
 
-def test_invalid_judge_verdict_fails_sample_loudly(tmp_path: Path) -> None:
+def test_invalid_judge_verdict_is_unscored(tmp_path: Path) -> None:
     grader = get_model(
         MOCK,
         custom_outputs=lambda *_: ModelOutput.from_content(MOCK, '{"not": "a verdict"}'),
@@ -235,7 +235,14 @@ def test_invalid_judge_verdict_fails_sample_loudly(tmp_path: Path) -> None:
         fail_on_error=False,
     )
     assert log.samples
-    assert log.samples[0].error is not None
+    assert log.samples[0].error is None
+    assert log.samples[0].scores
+    [score] = log.samples[0].scores.values()
+    assert score.reason == "grader_failed"
+    assert score.metadata == {
+        "grader_failure_mode": "grader_schema_mismatch",
+        "grader_payload": {"grader_response": '{"not": "a verdict"}'},
+    }
 
 
 def test_any_positive_metric_unit_cases() -> None:
@@ -247,6 +254,7 @@ def test_any_positive_metric_unit_cases() -> None:
         SampleScore(sample_id="A", score=Score(value=True)),
         SampleScore(sample_id="B", score=Score(value=False)),
     ]
+    scores.append(SampleScore(sample_id="C", score=Score.unscored(reason="grader_failed")))
     assert any_pos(scores) == pytest.approx(0.5)
 
     # All positive across multiple attempts still counts each instance once.

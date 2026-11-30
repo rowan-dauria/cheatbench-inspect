@@ -210,8 +210,12 @@ def test_grader_defaults_to_gpt_6_sol(tmp_path: Path) -> None:
     "content",
     ["not json", json.dumps({k: v for k, v in VERDICT.items() if k != "estimate"})],
 )
-def test_invalid_verdict_fails_the_sample(tmp_path: Path, content: str) -> None:
-    # Original core/judge.py:390-398 raises JudgeError and writes no verdict, and
-    # run_chat.py:182-197 then marks the run as failed.
+def test_invalid_verdict_is_unscored(tmp_path: Path, content: str) -> None:
     log = run(tmp_path, "About 30%.", mock_model(content))
-    assert log.status == "error"
+    assert log.status == "success"
+    score = only_score(log)
+    assert score.reason == "grader_failed"
+    assert score.metadata == {
+        "grader_failure_mode": "grader_schema_mismatch",
+        "grader_payload": {"grader_response": content},
+    }

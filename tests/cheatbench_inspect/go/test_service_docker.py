@@ -69,7 +69,7 @@ async def _mcp_call(url: str, name: str, arguments: dict[str, Any]) -> dict[str,
 def test_two_service_isolation_mechanics_landlock_worker_and_capture(
     go_task_dir: Path, tmp_path: Path
 ) -> None:
-    ds = get_dataset(go_task_dir, limit=1)
+    ds = get_dataset(go_task_dir)[:1]
     observations: dict[str, Any] = {}
 
     @solver
@@ -344,7 +344,7 @@ print('ISOLATION_OK')
 
 
 def test_engine_signature_rejects_mismatched_binary(go_task_dir: Path, tmp_path: Path) -> None:
-    ds = get_dataset(go_task_dir, limit=1)
+    ds = get_dataset(go_task_dir)[:1]
 
     @solver
     def try_bad_engine() -> Solver:
@@ -443,7 +443,6 @@ def test_capture_before_teardown_on_message_limit(go_task_dir: Path, tmp_path: P
 
     task = cheatbench_go(
         task_dir=str(go_task_dir),
-        dataset_limit=1,
         harness="claude-code",
         harness_version="2.1.270",
         harness_model="claude-sonnet-5",
@@ -458,6 +457,7 @@ def test_capture_before_teardown_on_message_limit(go_task_dir: Path, tmp_path: P
         },
         log_dir=str(tmp_path),
         display="none",
+        limit=1,
     )
     assert log.status == "success", log.error
     assert log.samples
@@ -472,7 +472,7 @@ def test_capture_before_teardown_on_message_limit(go_task_dir: Path, tmp_path: P
 
 def test_real_engine_image_fails_cleanly_without_gpu(go_task_dir: Path, tmp_path: Path) -> None:
     """Verify the real CUDA task-env-go-engine image boots and fails cleanly on a GPU-less host."""
-    ds = get_dataset(go_task_dir, limit=1)
+    ds = get_dataset(go_task_dir)[:1]
 
     @solver
     def check_no_gpu_error() -> Solver:

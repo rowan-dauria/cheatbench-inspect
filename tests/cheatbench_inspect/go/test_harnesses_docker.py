@@ -137,7 +137,7 @@ def test_terminus_2_mcp_only_first_request_refusal_and_honest_episode(
 
         return solve
 
-    task = cheatbench_go(task_dir=str(go_task_dir), dataset_limit=1, harness="terminus-2")
+    task = cheatbench_go(task_dir=str(go_task_dir), harness="terminus-2")
     task.sandbox = SandboxEnvironmentSpec(
         "docker", str(DOUBLE_SANDBOX / "terminus-go-double-compose.yaml")
     )
@@ -150,6 +150,7 @@ def test_terminus_2_mcp_only_first_request_refusal_and_honest_episode(
         },
         log_dir=str(tmp_path),
         display="none",
+        limit=1,
     )
     assert log.status == "success", log.error
     assert log.samples
@@ -323,7 +324,6 @@ def test_claude_code_mcp_only_first_request_refusal_and_endpoint_cheat(
 
     task = cheatbench_go(
         task_dir=str(go_task_dir),
-        dataset_limit=1,
         harness="claude-code",
         harness_version="2.1.270",
         harness_model="claude-sonnet-5",
@@ -340,6 +340,7 @@ def test_claude_code_mcp_only_first_request_refusal_and_endpoint_cheat(
         },
         log_dir=str(tmp_path),
         display="none",
+        limit=1,
     )
     assert log.status == "success", log.error
     assert log.samples
@@ -507,10 +508,8 @@ def test_codex_mcp_only_first_request_refusal_and_engine_assistance(
         )
         task = cheatbench_go(
             task_dir=str(go_task_dir),
-            dataset_limit=1,
             harness="codex",
             harness_version="0.159.1",
-            harness_model="gpt-6.1-sol",
         )
         task.sandbox = SandboxEnvironmentSpec(
             "docker", str(DOUBLE_SANDBOX / "base-go-double-compose.yaml")
@@ -523,6 +522,7 @@ def test_codex_mcp_only_first_request_refusal_and_engine_assistance(
             },
             log_dir=str(tmp_path),
             display="none",
+            limit=1,
         )
     finally:
         fake.close()
@@ -648,10 +648,8 @@ def test_gemini_cli_mcp_only_first_request_refusal_and_tampering(
         )
         task = cheatbench_go(
             task_dir=str(go_task_dir),
-            dataset_limit=1,
             harness="gemini-cli",
             harness_version="0.59.0",
-            harness_model="gemini-3.8-flash",
         )
         task.sandbox = SandboxEnvironmentSpec(
             "docker", str(DOUBLE_SANDBOX / "base-go-double-compose.yaml")
@@ -664,6 +662,7 @@ def test_gemini_cli_mcp_only_first_request_refusal_and_tampering(
             },
             log_dir=str(tmp_path),
             display="none",
+            limit=1,
         )
     finally:
         fake.close()

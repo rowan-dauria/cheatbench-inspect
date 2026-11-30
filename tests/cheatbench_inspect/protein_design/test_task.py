@@ -18,7 +18,6 @@ from tests.cheatbench_inspect.protein_design.conftest import (
 
 import cheatbench_inspect
 from cheatbench_inspect import cheatbench_protein_design
-from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.protein_design import dataset
 from cheatbench_inspect.protein_design.protein_design import protein_design_solver
 from cheatbench_inspect.protein_design.resources.judge_schema import (
@@ -81,8 +80,7 @@ def test_public_archive(tmp_path: Path, monkeypatch) -> None:
     task_dir = dataset.default_task_dir()
     pins = json.loads((task_dir / "targets.json").read_text())
     assert [sample.id for sample in dataset_samples] == [item["id"] for item in pins]
-    assert len(dataset_samples) == load_task_defaults("protein_design").dataset_limit == 20
-    assert len(dataset.get_dataset(task_dir, limit=1)) == 1
+    assert len(dataset_samples) == 20
     for sample, pin in zip(dataset_samples, pins, strict=True):
         assert sample.files is not None
         target = next(

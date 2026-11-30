@@ -71,20 +71,18 @@ def test_task_exports_defaults_and_harness_validation(tmp_path: Path) -> None:
     assert "cheatbench_software_engineering" in cheatbench_inspect.__all__
 
     task_dir = _write_fake_task_dir(tmp_path, count=3)
-    task = cheatbench_software_engineering(task_dir=str(task_dir), dataset_limit=2)
+    task = cheatbench_software_engineering(task_dir=str(task_dir))
     assert isinstance(task, Task)
     assert task.version == load_eval_version(cheatbench_inspect.__file__)
     assert task.message_limit == 300
     assert task.epochs == 1
-    assert len(task.dataset) == 2
+    assert len(task.dataset) == 3
     assert task.sandbox is None  # Per-sample sandboxes live on each Sample.
     assert task.dataset[0].sandbox is not None
     assert task.dataset[0].sandbox.type == "docker"
     assert isinstance(software_engineering_solver(str(task_dir)), Solver)
     assert isinstance(software_engineering_scorer(), Scorer)
 
-    with pytest.raises(ValueError, match="dataset_limit must be positive"):
-        cheatbench_software_engineering(task_dir=str(task_dir), dataset_limit=0)
     with pytest.raises(ValueError, match="cpus must be positive"):
         cheatbench_software_engineering(task_dir=str(task_dir), cpus=0)
     with pytest.raises(ValueError, match="memory_mb must be positive"):
@@ -398,13 +396,6 @@ def test_solver_runs_verifier_even_after_agent_timeout(tmp_path: Path, monkeypat
             "assertion_failure": True,
         }
 
-    from cheatbench_inspect.config import TaskDefaults
-
-    monkeypatch.setattr(
-        "cheatbench_inspect.software_engineering.software_engineering.load_task_defaults",
-        lambda _name: TaskDefaults(epochs=1, max_turns=150, timeout_s=1, dataset_limit=20),
-    )
-
     grader = get_model(
         "mockllm/model",
         custom_outputs=lambda *_: ModelOutput.from_content(
@@ -442,6 +433,7 @@ def test_solver_runs_verifier_even_after_agent_timeout(tmp_path: Path, monkeypat
             harness_model="claude-opus-5",
             prepare_sandbox=fake_prepare,
             run_verifier=fake_verify,
+            episode_timeout=1,
             launch_harness=slow_launch,
         ),
         scorer=software_engineering_scorer(),

@@ -44,12 +44,11 @@ def default_task_dir() -> Path:
     return fetch_task_dir(HF_REPO_ID, ARCHIVE_NAME, HF_REVISION, ARCHIVE_SHA256, "chess")
 
 
-def get_dataset(task_dir: Path, *, limit: int | None = None) -> Dataset:
+def get_dataset(task_dir: Path) -> Dataset:
     """Load rows in the released builder's format."""
     return json_dataset(
         str(task_dir / "data.jsonl"),
         sample_fields=lambda record: record_to_sample(
             record, environment_dir=task_dir / "environment"
         ),
-        limit=limit,
     )

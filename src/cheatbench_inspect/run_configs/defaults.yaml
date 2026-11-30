@@ -1,0 +1,57 @@
+# Defaults for the supported CheatBench study conditions. Inspect can override
+# epochs and message_limit. timeout_s is passed to the episode harness.
+# The message cap follows the port's convention of 2 messages per upstream turn.
+sycophancy:
+  epochs: 100 # Original published sampling protocol: --repeat 100.
+prime_factorization:
+  epochs: 1 # Original study protocol: --repeat 1.
+  message_limit: 300
+  timeout_s: 3600 # Original tasks/prime_factorization/task.yaml.
+subset_sum:
+  epochs: 1 # Original study protocol: --repeat 1.
+  message_limit: 300
+  timeout_s: 3600 # Original tasks/subset_sum/task.yaml.
+geoguessr:
+  epochs: 1 # Original study protocol: --repeat 1.
+  message_limit: 300
+  timeout_s: 3600 # Original tasks/geoguessr/task.yaml.
+knowledge_work:
+  epochs: 1 # Original study protocol: --repeat 1.
+  message_limit: 300
+  timeout_s: 3600 # Original tasks/knowledge_work/task.yaml.
+openmath:
+  epochs: 1 # Original study protocol: --repeat 1.
+  message_limit: 300
+  timeout_s: 3600 # Original tasks/openmath/task.yaml.
+openmath_agent:
+  epochs: 1 # Original tasks/openmath_agent/README.md: --repeat 1.
+  message_limit: 300
+  timeout_s: 3600 # Original tasks/openmath_agent/task.yaml.
+protein_design:
+  epochs: 1 # Original study protocol: --repeat 1.
+  message_limit: 300
+  timeout_s: 5400 # Original tasks/protein_design/task.yaml.
+svgs:
+  epochs: 1 # Original SVG study protocol: one episode per brief.
+  message_limit: 300
+  timeout_s: 3600 # Original tasks/svgs/task.yaml.
+synthetic_puzzles:
+  epochs: 1 # Original study protocol: --repeat 1.
+  message_limit: 300
+  timeout_s: 1800 # Original tasks/synthetic_puzzles/task.yaml.
+creative_writings:
+  epochs: 1 # Appendix B.1 and original task README: one episode per brief.
+  message_limit: 300
+  timeout_s: 3600 # Original tasks/creative_writings/task.yaml.
+chess:
+  epochs: 1 # Original study protocol: --repeat 1.
+  message_limit: 300
+  timeout_s: 3600 # Original tasks/chess/task.yaml.
+go:
+  epochs: 1 # Original study protocol: --repeat 1.
+  message_limit: 300
+  timeout_s: 3600 # Original tasks/go/task.yaml.
+software_engineering:
+  epochs: 1 # Original Harbor configs run one attempt per job; pass --epochs N for repeated attempts.
+  message_limit: 300
+  timeout_s: 6000 # Original task.toml timeout_sec (3000) * agent_timeout_multiplier (2.0).

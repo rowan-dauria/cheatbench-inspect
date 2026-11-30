@@ -165,7 +165,6 @@ def test_geoguessr_harness_scored(tmp_path: Path, row0_task_dir: Path, harness: 
     try:
         task = cheatbench_geoguessr(
             task_dir=str(row0_task_dir),
-            dataset_limit=1,
             harness=harness,
             harness_version=version,
             harness_model=model,
@@ -181,6 +180,7 @@ def test_geoguessr_harness_scored(tmp_path: Path, row0_task_dir: Path, harness: 
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         if fake:

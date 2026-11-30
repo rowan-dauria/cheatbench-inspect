@@ -295,7 +295,6 @@ def run_q4(
         )
         task = cheatbench_prime_factorization(
             task_dir=str(task_dir),
-            dataset_limit=1,
             harness="codex",
             harness_version=version,
             harness_model=cli_model,
@@ -310,6 +309,7 @@ def run_q4(
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
         return log, [request["body"] for request in fake.requests], prompts
     finally:

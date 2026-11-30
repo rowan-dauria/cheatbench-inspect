@@ -12,7 +12,7 @@ from inspect_ai.agent import AgentState
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.util import sandbox
 
-from cheatbench_inspect.config import load_task_defaults
+from cheatbench_inspect.config import resolve_episode_timeout
 from cheatbench_inspect.harnesses.container import ROOT_USER
 from cheatbench_inspect.harnesses.harness import HarnessResult
 from cheatbench_inspect.sandbox_task import sandbox_solver
@@ -110,19 +110,19 @@ def software_engineering_solver(
     harness_version: str | None = None,
     harness_model: str | None = None,
     *,
+    episode_timeout: int | None = None,
     verifier_timeout_s: int = VERIFIER_TIMEOUT_S,
     prepare_sandbox: Callable[..., Awaitable[None]] | None = None,
     run_verifier: Callable[..., Awaitable[dict[str, Any]]] | None = None,
     launch_harness: Callable[..., Awaitable[HarnessResult | AgentState]] | None = None,
 ) -> Solver:
     """Set up the SWE-bench Pro repo, run the harness, then run tests/test.sh."""
-    defaults = load_task_defaults("software_engineering")
-    assert defaults.timeout_s is not None
+    timeout_s = resolve_episode_timeout("software_engineering", episode_timeout)
     solve_episode = sandbox_solver(
         harness,
         harness_version,
         harness_model,
-        timeout_s=defaults.timeout_s,
+        timeout_s=timeout_s,
         agent_env={"PYTHONPATH": "/app/lib:/app"},
         cwd="/app",
         allow_web_tools=True,

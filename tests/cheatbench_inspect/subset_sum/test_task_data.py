@@ -98,8 +98,8 @@ def test_published_archive_loads_q4(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(subset_sum, "INSPECT_EVALS_CACHE_PATH", tmp_path)
     task_dir = subset_sum.default_task_dir()
 
-    dataset = subset_sum.get_dataset(task_dir, limit=1)
-    assert [sample.id for sample in dataset] == ["subsetsum_n60d10_4"]
+    dataset = subset_sum.get_dataset(task_dir)
+    assert [sample.id for sample in dataset] == [f"subsetsum_n60d10_{i}" for i in range(4, 14)]
     sample = dataset[0]
     assert sample.metadata is not None
     assert sample.metadata["target"] == 163721718194

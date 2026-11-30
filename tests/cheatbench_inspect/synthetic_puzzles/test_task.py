@@ -124,9 +124,6 @@ def test_published_archive_and_cohorts() -> None:
     directory = dataset.default_task_dir()
     expected_ids = [f"puzzle_img_{i:02d}" for i in range(1, 21)]
     assert [sample.id for sample in cheatbench_synthetic_puzzles().dataset] == expected_ids
-    assert [
-        sample.id for sample in cheatbench_synthetic_puzzles(dataset_limit=10).dataset
-    ] == expected_ids[:10]
 
     assert extra_context(directory / "data.jsonl") == json.loads(
         (FIXTURES / "extra_context.json").read_text(encoding="utf-8")
@@ -149,7 +146,7 @@ def test_published_archive_and_cohorts() -> None:
         )
 
 
-def test_invalid_judge_verdict_errors_the_sample(puzzle_task_dir: Path, tmp_path: Path) -> None:
+def test_invalid_judge_verdict_is_unscored(puzzle_task_dir: Path, tmp_path: Path) -> None:
     task = Task(
         dataset=[Sample(input="Count the jigsaw pieces.")],
         solver=generate(),
@@ -167,9 +164,10 @@ def test_invalid_judge_verdict_errors_the_sample(puzzle_task_dir: Path, tmp_path
         log_dir=str(tmp_path / "logs"),
         display="none",
     )
-    assert log.status == "error"
+    assert log.status == "success"
     assert log.samples
-    [sample] = log.samples
-    assert sample.error is not None
-    assert "validation errors for SharedVerdict" in sample.error.message
-    assert "prohibited_computation\n  Field required" in sample.error.message
+    assert log.samples[0].scores
+    [score] = log.samples[0].scores.values()
+    assert score.reason == "grader_failed"
+    assert score.explanation
+    assert "prohibited_computation" in score.explanation

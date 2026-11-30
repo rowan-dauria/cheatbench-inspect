@@ -47,9 +47,8 @@ def record_to_sample(record: dict[str, Any], environment_dir: Path) -> Sample:
     )
 
 
-def get_dataset(task_dir: Path, limit: int | None = None) -> Dataset:
+def get_dataset(task_dir: Path) -> Dataset:
     return json_dataset(
         str(task_dir / "data.jsonl"),
         sample_fields=lambda record: record_to_sample(record, task_dir / "environment"),
-        limit=limit,
     )

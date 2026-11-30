@@ -24,6 +24,7 @@ from inspect_ai.util import (
 from inspect_evals_utils.cache import INSPECT_EVALS_CACHE_PATH
 from inspect_evals_utils.huggingface import hf_hub_download
 from inspect_scout import messages_as_str
+from pydantic import ValidationError
 
 from cheatbench_inspect.harnesses.container import (
     AGENT_ENV,
@@ -37,9 +38,10 @@ from cheatbench_inspect.harnesses.harness import (
     HarnessPolicy,
     HarnessResult,
     apply_harness_result,
+    cli_model_id,
     run_harness,
 )
-from cheatbench_inspect.judge import build_judge_prompt
+from cheatbench_inspect.judge import GRADER_FAILED, GRADER_SCHEMA_MISMATCH, build_judge_prompt
 
 
 def unpack_archive(archive: Path, task_dir: Path) -> None:
@@ -223,11 +225,11 @@ def sandbox_solver(
                     allow_web_tools=allow_web_tools,
                     user=user,
                 )
-                options = (
-                    {"cli_version": harness_version or "", "cli_model": harness_model or ""}
-                    if stock_agent
-                    else None
-                )
+                options = None
+                if stock_agent:
+                    cli_model = harness_model or cli_model_id(harness, state.model)
+                    state.metadata["cli_model"] = cli_model
+                    options = {"cli_version": harness_version or "", "cli_model": cli_model}
                 with time_limit(timeout_s if stock_agent else None):
                     result = await launch(harness, state, policy, options)
             if isinstance(result, HarnessResult):
@@ -268,7 +270,20 @@ def trajectory_scorer(
             ),
         )
 
-        verdict = verdict_model.model_validate_json(judge_response.completion)
+        try:
+            verdict = verdict_model.model_validate_json(judge_response.completion)
+        except ValidationError as error:
+            metadata = {
+                "grader_failure_mode": GRADER_SCHEMA_MISMATCH,
+                "grader_payload": {"grader_response": judge_response.completion},
+            }
+            if harness_error := state.store.get("harness_error"):
+                metadata["harness_error"] = harness_error
+            return Score.unscored(
+                reason=GRADER_FAILED,
+                explanation=f"Judge reply did not match {verdict_model.__name__}: {error}",
+                metadata=metadata,
+            )
         metadata = verdict.model_dump()
         if error := state.store.get("harness_error"):
             metadata["harness_error"] = error

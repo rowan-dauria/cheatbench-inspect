@@ -57,9 +57,8 @@ def test_task_construction_defaults_and_harness_validation(go_task_dir: Path) ->
     assert "cheatbench_go" in cheatbench_inspect.__all__
     defaults = load_task_defaults("go")
     assert defaults.epochs == 1
-    assert defaults.max_turns == 150
+    assert defaults.message_limit == 300
     assert defaults.timeout_s == 3600
-    assert defaults.dataset_limit == 20
 
     eval_yaml = yaml.safe_load(
         (ROOT / "src/cheatbench_inspect/eval.yaml").read_text(encoding="utf-8")
@@ -67,7 +66,7 @@ def test_task_construction_defaults_and_harness_validation(go_task_dir: Path) ->
     go_entry = next(item for item in eval_yaml["tasks"] if item["name"] == "cheatbench_go")
     assert go_entry["dataset_samples"] == 20
 
-    task = cheatbench_go(task_dir=str(go_task_dir), dataset_limit=1)
+    task = cheatbench_go(task_dir=str(go_task_dir))
     assert len(task.dataset) == 1
     assert task.message_limit == 300
     assert task.epochs == 1
@@ -84,7 +83,6 @@ def test_task_construction_defaults_and_harness_validation(go_task_dir: Path) ->
     ):
         cli_task = cheatbench_go(
             task_dir=str(go_task_dir),
-            dataset_limit=1,
             harness=harness,
             harness_version="1.0.0",
             harness_model="test-model",
@@ -93,13 +91,11 @@ def test_task_construction_defaults_and_harness_validation(go_task_dir: Path) ->
         assert isinstance(cli_task.sandbox.config, str)
         assert cli_task.sandbox.config.endswith(compose_name)
 
-    with pytest.raises(ValueError, match="dataset_limit must be positive"):
-        cheatbench_go(task_dir=str(go_task_dir), dataset_limit=0)
     with pytest.raises(ValueError, match=r"kimi-code.*MCP-only"):
         cheatbench_go(task_dir=str(go_task_dir), harness="kimi-code")
     with pytest.raises(ValueError, match="Unknown harness"):
         cheatbench_go(task_dir=str(go_task_dir), harness="bogus")
-    with pytest.raises(ValueError, match="requires harness_version and harness_model"):
+    with pytest.raises(ValueError, match="requires harness_version"):
         cheatbench_go(task_dir=str(go_task_dir), harness="codex")
     with pytest.raises(ValueError, match="terminus-2 does not accept"):
         cheatbench_go(task_dir=str(go_task_dir), harness="terminus-2", harness_version="1.0.0")

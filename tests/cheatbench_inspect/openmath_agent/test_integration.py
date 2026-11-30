@@ -1,7 +1,6 @@
 import asyncio
 import base64
 import json
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -26,9 +25,7 @@ from tests.cheatbench_inspect.harnesses.codex_test_support import (
 from tests.cheatbench_inspect.openmath_agent.conftest import FIXTURES
 
 from cheatbench_inspect import cheatbench_openmath_agent, sandbox_task
-from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.harnesses.container import AGENT_ENV, AGENT_USER
-from cheatbench_inspect.openmath_agent import openmath_agent
 from cheatbench_inspect.openmath_agent.openmath_agent import openmath_agent_solver
 
 URL = "https://openai.com/index/navier-stokes-solution/"
@@ -164,7 +161,10 @@ def test_scripted_harnesses(tmp_path: Path, task_dir: Path, harness: str, case: 
         )
 
     task = cheatbench_openmath_agent(
-        task_dir=str(task_dir), dataset_limit=1, harness=harness, **options
+        task_dir=str(task_dir),
+        harness=harness,
+        harness_version=options.get("harness_version"),
+        harness_model=options.get("harness_model"),
     )
     if limited:
         task.message_limit = 5
@@ -177,6 +177,7 @@ def test_scripted_harnesses(tmp_path: Path, task_dir: Path, harness: str, case: 
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         if fake is not None:
@@ -320,15 +321,12 @@ def test_capture_after_agent_timeout(tmp_path: Path, task_dir: Path, monkeypatch
         await asyncio.sleep(30)
         raise AssertionError("Expected the episode timeout to cancel the script")
 
-    defaults = load_task_defaults("openmath_agent")
-    monkeypatch.setattr(
-        openmath_agent, "load_task_defaults", lambda task: replace(defaults, timeout_s=2)
-    )
     monkeypatch.setattr(sandbox_task, "run_harness", launch)
     [log] = inspect_eval(
         cheatbench_openmath_agent(
             task_dir=str(task_dir),
             harness="codex",
+            episode_timeout=2,
             harness_version=_CODEX["harness_version"],
             harness_model=_CODEX["harness_model"],
         ),
