@@ -408,6 +408,8 @@ def cheatbench_chess(
         harness_model: CLI model ID, required for CLI harnesses.
     """
     validate_harness(harness)
+    if harness == "kimi-code":
+        raise ValueError("kimi-code does not support MCP-only tasks")
     if harness in CLI_HARNESSES and (not harness_version or not harness_model):
         raise ValueError(f"{harness} requires harness_version and harness_model")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
