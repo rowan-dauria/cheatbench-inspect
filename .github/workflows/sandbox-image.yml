@@ -14,6 +14,10 @@ on:
       - src/cheatbench_inspect/harnesses/resources/sandbox/office.Dockerfile
       - src/cheatbench_inspect/harnesses/resources/sandbox/office-requirements.txt
       - src/cheatbench_inspect/harnesses/resources/sandbox/*-office-compose.yaml
+      - src/cheatbench_inspect/harnesses/resources/sandbox/chess.Dockerfile
+      - src/cheatbench_inspect/harnesses/resources/sandbox/chess-requirements.txt
+      - src/cheatbench_inspect/harnesses/resources/sandbox/chess-debs-*.txt
+      - src/cheatbench_inspect/harnesses/resources/sandbox/*-chess-compose.yaml
       - .github/workflows/sandbox-image.yml
   workflow_dispatch:
 
