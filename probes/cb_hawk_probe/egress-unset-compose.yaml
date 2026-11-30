@@ -1,0 +1,4 @@
+services:
+  default:
+    image: ghcr.io/rowan-dauria/task-env-base:5f38b4b0ae74
+    entrypoint: ["sleep", "infinity"]

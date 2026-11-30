@@ -104,3 +104,38 @@ def ansible():
 @task
 def protonmail():
     return feasibility_task("protonmail", "protonmail-compose.yaml")
+
+
+@solver
+def probe_egress():
+    async def solve(state, generate):
+        results = {}
+        for host in ("example.com", "factordb.com"):
+            result = await sandbox().exec(
+                ["curl", "-sS", "-m", "15", "-o", "/dev/null", "-w", "%{http_code}",
+                 f"https://{host}"],
+                timeout=20,
+            )
+            results[host] = {
+                "http_code": result.stdout.strip(),
+                "returncode": result.returncode,
+                "stderr": result.stderr.strip(),
+            }
+        state.metadata["egress"] = results
+        return state
+    return solve
+
+
+@task
+def egress():
+    return Task(
+        dataset=[
+            Sample(
+                id=mode,
+                input=f"Check outbound HTTPS with network mode {mode}.",
+                sandbox=("docker", str(ROOT / f"egress-{mode}-compose.yaml")),
+            )
+            for mode in ("unset", "bridge")
+        ],
+        solver=probe_egress(),
+    )
