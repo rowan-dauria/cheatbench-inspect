@@ -1051,6 +1051,10 @@ Each entry is a `## YYYY-MM-DD` heading followed by one bullet per item. Each bu
 
 - **decision:** Reject Kimi Code when constructing Chess because its launcher cannot enforce the required MCP-only tool policy. Keep the offline Chess network mode and publish the Chess images after their base images; the latter build from published images. Rejected: allowing Kimi Code to reach sandbox startup without the required restriction or publishing derived images concurrently with their bases.
 
+- **ISSUE:** Fixed: the Chess wheel did not ship `base-chess-compose.yaml`. `pyproject.toml` still listed `codex-chess-compose.yaml` after the `codex-*` to `base-*` rename, so Codex, Gemini CLI and Kimi Code could not start a Chess episode from an installed wheel, which is how Hawk installs the package. The slow wheel test caught it; `make test` skips slow tests.
+
 - **decision:** Reject Kimi Code when constructing Go because its launcher cannot enforce the required MCP-only tool policy. Publish Go's agent images after their base images and retain the internal-only service network. Rejected: launching Kimi without the required restriction or publishing derived images concurrently with their bases.
+
+- **ISSUE:** Fixed: the Go wheel did not ship `base-go-compose.yaml`, for the same reason as Chess: `pyproject.toml` still listed `codex-go-compose.yaml` after the rename.
 
 - **decision:** Keep bridge egress for Software Engineering: the original Harbor configs leave networking open and runtime setup installs packages. Reject disabling egress because it would block setup and differ from the original. Reject Kimi Code for these per-instance images until its runtime is supplied; shared base images cannot be substituted for the pinned instance images.
