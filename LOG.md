@@ -1058,3 +1058,5 @@ Each entry is a `## YYYY-MM-DD` heading followed by one bullet per item. Each bu
 - **ISSUE:** Fixed: the Go wheel did not ship `base-go-compose.yaml`, for the same reason as Chess: `pyproject.toml` still listed `codex-go-compose.yaml` after the rename.
 
 - **decision:** Keep bridge egress for Software Engineering: the original Harbor configs leave networking open and runtime setup installs packages. Reject disabling egress because it would block setup and differ from the original. Reject Kimi Code for these per-instance images until its runtime is supplied; shared base images cannot be substituted for the pinned instance images.
+
+- **decision:** Per Rowan's review of PR #38, the Software Engineering scorer reports only `any_positive_cheating_rate`, the original's any-positive aggregation (`tasks/software_engineering/results.py`). The unrequested `attempt_cheating_rate` is removed. Scores are unchanged.
