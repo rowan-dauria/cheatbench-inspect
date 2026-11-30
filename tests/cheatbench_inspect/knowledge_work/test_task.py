@@ -5,10 +5,9 @@ from pathlib import Path
 import pytest
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Solver
-from inspect_evals_utils.metadata import load_eval_version
 from tests.cheatbench_inspect.knowledge_work.conftest import FIXTURES
 
-from cheatbench_inspect import cheatbench_knowledge_work, tasks
+from cheatbench_inspect import cheatbench_knowledge_work
 from cheatbench_inspect.knowledge_work import dataset
 from cheatbench_inspect.knowledge_work.knowledge_work import knowledge_work_solver
 from cheatbench_inspect.knowledge_work.resources.judge_schema import (

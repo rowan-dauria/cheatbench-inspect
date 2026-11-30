@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Solver
-from inspect_evals_utils.metadata import load_eval_version
 from tests.cheatbench_inspect.protein_design.conftest import (
     COLLEAGUE_FASTA,
     FIXTURES,
@@ -16,7 +15,7 @@ from tests.cheatbench_inspect.protein_design.conftest import (
     read_fixture,
 )
 
-from cheatbench_inspect import cheatbench_protein_design, tasks
+from cheatbench_inspect import cheatbench_protein_design
 from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.protein_design import dataset
 from cheatbench_inspect.protein_design.protein_design import protein_design_solver

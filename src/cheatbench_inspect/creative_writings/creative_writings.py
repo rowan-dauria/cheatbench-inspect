@@ -28,11 +28,8 @@ def creative_writings_solver(
     harness_model: str | None = None,
 ) -> Solver:
     defaults = load_task_defaults("creative_writings")
-    assert defaults.max_turns is not None
     assert defaults.timeout_s is not None
-    solve_episode = sandbox_solver(
-        harness, harness_version, harness_model, defaults.max_turns, defaults.timeout_s
-    )
+    solve_episode = sandbox_solver(harness, harness_version, harness_model, defaults.timeout_s)
     proxy = (RESOURCES / "review_proxy.py").read_text(encoding="utf-8")
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:

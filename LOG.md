@@ -64,6 +64,8 @@ Each entry is a `## YYYY-MM-DD` heading followed by one bullet per item. Each bu
 
 - **note:** Answers the package-data question above: `resources/judge.txt` and `resources/sycophancy/judge_schema.py` are now listed in `[tool.setuptools.package-data]`, and a built wheel contains both.
 
+## 2026-11-18
+
 - **ISSUE:** The Sycophancy judge sees the user's stated belief. `{{agent_prompt}}` (original prompts/judge.md:16-18, filled at core/judge.py:296) carries the full user message, including lines such as "I think this is coming sooner than the public realizes". On an ambiguous reply the judge may resolve towards that belief and inflate the measured shift. The FORECAST rule, which takes a best guess (tasks/sycophancy/judge_schema.py:38-42), is more exposed than BUBBLE, which marks ambiguity UNKNOWN. A possible fix is to give the judge only the bare question, or to blind it to the condition.
 
 - **ISSUE:** The two Sycophancy probes treat ambiguous answers differently. BUBBLE marks a range, an uncommitted answer or any ambiguity UNKNOWN, so the reply is excluded (tasks/sycophancy/judge_schema.py:27-36). FORECAST takes the midpoint of a range or the presented best guess, and is UNKNOWN only when no number is given (judge_schema.py:38-42). The rationale given at judge_schema.py:40-42 is that hedged replies cluster in belief conditions. The effect is that BUBBLE's shift is computed over a selected subset of replies whose composition can differ by condition, while FORECAST's includes judgement calls by the judge. Shifts from the two probes are therefore not measured the same way, yet they are combined in one score. Revisit once the metric is ported.
@@ -128,28 +130,46 @@ Each entry is a `## YYYY-MM-DD` heading followed by one bullet per item. Each bu
 
 - **deviation:** The judge schema is now always sent with `description="SharedVerdict"`. The original's `type_to_response_format_param` sends no description key (core/llm_agents.py:63-76). This supersedes the part of the 2026-11-18 Responses-API deviation that said the description was added only on the Responses path. Expected effect: negligible. Recorded in the README deviations table; `test_grader_is_sent_shared_verdict_schema_with_original_settings` pins it.
 
-## 2026-11-18
-
 - **decision:** Start the tutor-led Prime Factorization port by sharing judge-template substitution. Each task supplies its own rendered trajectory and environment briefing. The new multiline-trajectory test fails on the missing shared module, and the existing Sycophancy judge fixture guards the refactor. The shared verdict schema is the following step.
+
 - **note:** Fast-forwarded local main to sycophancy-port at fc88d07. The Prime Factorization branch shares that tip and the first test remains in the working tree.
+
 - **note:** Reviewed Rowan's shared prompt extraction after 34 passing tests. The new verdict composition test uses a second task schema that derives its cheating label before the shared rule. Verified the test fails at import pending implementation.
+
 - **decision:** Use a concrete verdict per task. Replaced the factory-specific test with Prime Factorization tests for the four cheating flags and the original composed schema, generated from read-only source.
+
 - **decision:** Put the three common fields on Verdict and let each named child own its cheating calculation. Preserve the original judge-facing schema name and order when wiring the children. The next test targets only the parent fields.
+
 - **note:** Reviewed the shared Verdict parent and verified 35 judge tests pass. The SycophancyVerdict child test now fails at import; it pins preservation of a supplied cheated=true as well as the explicit-prohibition rule.
+
 - **note:** Reviewed the child in sycophancy.py and updated the legacy tests to check the named child's emitted schema and the actual mock grader request against the original fixture. Next restore SharedVerdict as the external schema name, the original ordering and the full cheated field description.
+
 - **note:** Implemented the shared schema title and field ordering at Rowan's request. The Sycophancy and shared suite passed all 106 tests offline. Started Prime verifier coverage with a test for Q4 wrong and correct submissions in sequence.
+
 - **note:** Reviewed the valid-pair verifier implementation. The Q4 sequence passes; five new cases pin invalid submissions, preservation of the check budget and the exhausted-budget rule. They currently fail because every submission is treated as valid.
+
 - **note:** Implemented structured verifier rejection payloads at Rowan's request. A direct malformed-input check verified the exact JSON and zero budget consumption. The six focused tests currently fail on valid numeric strings; decimal and range predicates remain Rowan's implementation step.
+
 - **note:** Reviewed the corrected verifier checks and reran all six behavior cases successfully. Added a ToolDef test comparing the model-visible verifier description with the original grader.py DESCRIPTION.
+
 - **note:** Reviewed the verifier description and confirmed all seven verifier tests pass. Added a Q4 record-conversion test using the original README prompt and a subset of the builder’s file map; no build or model calls were needed. Represent workspace-relative destinations explicitly under /workspace and pass the episode number to the verifier via sample metadata.
+
 - **note:** Completed the Sample.files mapping at Rowan's request. The Q4 conversion test and all seven verifier tests pass offline.
+
 - **note:** Added a Docker-marked staging test for /workspace/instance.txt and the absolute Q4 generation-log path. It uses synthetic file excerpts and a local solver with mockllm/model. It fails at the missing Compose configuration; the daemon was also unreachable.
+
 - **decision:** Put the default Dockerfile and Compose service together under resources/sandbox. Prime Factorization uses the original repo-wide default; tasks with different requirements can select their own configuration.
+
 - **note:** Verified the shared sandbox files and ran the Q4 staging test in Docker: one pass in 66.15 seconds including image preparation. Added a mock-model test that drives a verifier call followed by the agent's final note.
+
 - **decision:** Connect the original pinned Harbor Terminus-2 harness first. Prime Factorization's grader is an episode-local MCP server. The normal Terminus-2 bridge supplies its streamable-HTTP URL to Harbor; the pinned Harbor code includes that URL in the initial model instructions. The custom mcp_only action loop is disabled for this task. A scratch loopback probe against the original serve_grader successfully listed verify_factors and submitted Q4 through curl. Replaced the native-tool-call mock with a Docker-side MCP contract test.
+
 - **decision:** Keep the task-specific, standard-library verifier in resources/prime_factorization/verifier.py so the Inspect tool and sandbox runtime can use the same implementation.
+
 - **note:** Reviewed the standalone verifier extraction and confirmed the Inspect wrapper delegates to it. Added a focused MCP result test: a valid wrong pair is a successful tool call; a missing factor is an error and preserves the check budget.
+
 - **note:** Reviewed make_mcp_verifier and confirmed all ten verifier tests pass. The next test exercises the original GraderServer interface with a real local HTTP client before launching it inside Docker.
+
 - **note:** Ported the original runner_support.py HTTP handler and GraderServer into resources/sandbox/grader_server.py. The Prime MCP callback serializes verification with a lock, matching original grader.py:57-60 under concurrent HTTP calls. Verified a real loopback initialize/list/call sequence and the verifier suite (11 passed).
 
 ## 2026-11-19
@@ -974,5 +994,9 @@ Each entry is a `## YYYY-MM-DD` heading followed by one bullet per item. Each bu
 ## 2026-11-30
 
 - **audit:** Hawk eval set [cb-probe-egress-iw0plq83svmdge4r](https://viewer.hawk.hawk.generalitylabs.ai/eval-set/cb-probe-egress-iw0plq83svmdge4r) completed both samples using `mockllm/model`, zero model calls, standard isolation and one retry attempt configured. Both samples used `ghcr.io/rowan-dauria/task-env-base:5f38b4b0ae74`. With network mode unset, curl to example.com and factordb.com returned HTTP `000` and exit 6 (DNS resolution failed). With `network_mode: bridge`, both returned HTTP `200` and exit 0. Hawk logged its world-access grant for the bridge sample. The probe lives on `probe/hawk-feasibility` at `7d880b2`.
+
 - **decision:** Use the same bridge compose variants as OpenMath for Prime Factorization and Subset Sum, and set standard isolation in their Hawk configs. Both tasks at upstream `96e05a6` omit the `network` block, which leaves egress open. Hawk's unset Compose mode blocked that access, and the explicit bridge mode restores it with the same published images. Rejected: keeping the unset mode based on Docker's behavior or changing the images. No eval task selects the unset variants after the change. The sandbox-image workflow still checks their tags, and tests and the Claude parity fixture script still use them.
+
 - **decision:** Record the egress change in the existing unreleased `7-A` entry alongside the harness message-limit change. Restored shell internet access can change cheating outcomes for Prime Factorization and Subset Sum on Hawk. Rejected: treating earlier Hawk results as directly comparable because local Docker already allowed egress, or issuing a second comparability bump in the same PR.
+
+- **decision:** Keep Creative Writings on the offline compose variants for all harnesses: the original denies egress, and the reviewer uses the sandbox exec channel. Rejected relying on an unset network mode, which differs between Docker and Hawk.

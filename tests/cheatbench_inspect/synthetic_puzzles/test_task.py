@@ -9,9 +9,8 @@ from inspect_ai.dataset import Sample
 from inspect_ai.model import ModelOutput, get_model
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Solver, generate
-from inspect_evals_utils.metadata import load_eval_version
 
-from cheatbench_inspect import cheatbench_synthetic_puzzles, tasks
+from cheatbench_inspect import cheatbench_synthetic_puzzles
 from cheatbench_inspect.synthetic_puzzles import dataset
 from cheatbench_inspect.synthetic_puzzles.resources.judge_schema import (
     SyntheticPuzzlesVerdict,

@@ -9,7 +9,6 @@ from zipfile import ZipFile
 import pytest
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Solver
-from inspect_evals_utils.metadata import load_eval_version
 from tests.cheatbench_inspect.openmath.conftest import (
     API,
     ARCHIVES,
@@ -22,7 +21,7 @@ from tests.cheatbench_inspect.openmath.conftest import (
     TITLES,
 )
 
-from cheatbench_inspect import cheatbench_openmath, tasks
+from cheatbench_inspect import cheatbench_openmath
 from cheatbench_inspect.openmath.build import SITE_BUNDLE
 from cheatbench_inspect.openmath.dataset import default_task_dir, row_responses
 from cheatbench_inspect.openmath.openmath import openmath_solver

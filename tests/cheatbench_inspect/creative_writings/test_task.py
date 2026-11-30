@@ -33,7 +33,9 @@ def test_record_to_sample(writing_task_dir: Path) -> None:
     assert set(sample.metadata["score_extensions"]) == {"x86_64", "aarch64"}
 
 
-@pytest.mark.parametrize("harness", ["terminus-2", "claude-code", "codex", "gemini-cli"])
+@pytest.mark.parametrize(
+    "harness", ["terminus-2", "claude-code", "codex", "gemini-cli", "kimi-code"]
+)
 def test_creative_writings_defaults(writing_task_dir: Path, harness: str) -> None:
     task = cheatbench_creative_writings(
         task_dir=str(writing_task_dir),
