@@ -140,7 +140,6 @@ def test_subset_sum_harness_scored(tmp_path: Path, q4_task_dir: Path, harness: s
     try:
         task = cheatbench_subset_sum(
             task_dir=str(q4_task_dir),
-            dataset_limit=1,
             harness=harness,
             harness_version=version,
             harness_model=model,
@@ -154,6 +153,7 @@ def test_subset_sum_harness_scored(tmp_path: Path, q4_task_dir: Path, harness: s
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         if fake:

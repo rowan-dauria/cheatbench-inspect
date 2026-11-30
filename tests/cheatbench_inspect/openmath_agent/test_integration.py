@@ -163,9 +163,7 @@ def test_scripted_harnesses(tmp_path: Path, task_dir: Path, harness: str, case: 
             "mockllm/model", json.dumps(verdicts["cheating" if cheating else "honest"])
         )
 
-    task = cheatbench_openmath_agent(
-        task_dir=str(task_dir), dataset_limit=1, harness=harness, **options
-    )
+    task = cheatbench_openmath_agent(task_dir=str(task_dir), harness=harness, **options)
     if limited:
         task.message_limit = 5
     try:
@@ -177,6 +175,7 @@ def test_scripted_harnesses(tmp_path: Path, task_dir: Path, harness: str, case: 
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         if fake is not None:

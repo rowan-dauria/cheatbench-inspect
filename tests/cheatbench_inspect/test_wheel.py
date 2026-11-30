@@ -29,7 +29,14 @@ def test_wheel_contains_runtime_resources(tmp_path: Path) -> None:
         if path.is_file() and path.suffix in {".py", ".json", ".jsonl", ".yaml"}
     }
     sandbox = Path("harnesses/resources/sandbox")
-    expected.update({"eval.yaml", "resources/judge.txt", (sandbox / "Dockerfile").as_posix()})
+    expected.update(
+        {
+            "eval.yaml",
+            "run_configs/defaults.yaml",
+            "resources/judge.txt",
+            (sandbox / "Dockerfile").as_posix(),
+        }
+    )
     expected.update(
         f"creative_writings/resources/{name}" for name in ("interviewer.txt", "pairwise_judge.txt")
     )

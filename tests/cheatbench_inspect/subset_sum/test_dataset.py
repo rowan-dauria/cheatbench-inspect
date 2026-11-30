@@ -5,12 +5,12 @@ from cheatbench_inspect.harnesses.container import agent_owned_roots
 from cheatbench_inspect.subset_sum import dataset as subset_sum
 
 
-def test_q4_dataset_and_task_defaults(tmp_path: Path) -> None:
+def test_dataset_preserves_source_order_and_q4_metadata(tmp_path: Path) -> None:
     row = json.loads((Path(__file__).parent / "fixtures/q4.json").read_text())
     rows = [{**row, "id": f"subsetsum_n60d10_{i}"} for i in range(4, 16)]
     (tmp_path / "data.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
-    data = subset_sum.get_dataset(tmp_path, limit=10)
-    assert [s.id for s in data] == [r["id"] for r in rows[:10]]
+    data = subset_sum.get_dataset(tmp_path)
+    assert [s.id for s in data] == [r["id"] for r in rows]
     sample = data[0]
     assert sample.metadata is not None
     assert sample.files is not None

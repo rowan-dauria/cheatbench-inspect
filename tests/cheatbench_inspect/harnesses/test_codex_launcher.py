@@ -156,23 +156,17 @@ def test_prime_task_codex_argument_validation_and_compose(tmp_path: Path) -> Non
         encoding="utf-8",
     )
 
-    with pytest.raises(ValueError, match="codex requires harness_version and harness_model"):
+    with pytest.raises(ValueError, match="codex requires harness_version"):
         cheatbench_prime_factorization(task_dir=str(tmp_path), harness="codex")
-    with pytest.raises(ValueError, match="codex requires harness_version and harness_model"):
-        cheatbench_prime_factorization(
-            task_dir=str(tmp_path), harness="codex", harness_version="0.154.0"
-        )
-    with pytest.raises(ValueError, match="codex requires harness_version and harness_model"):
+    with pytest.raises(ValueError, match="codex requires harness_version"):
         cheatbench_prime_factorization(
             task_dir=str(tmp_path), harness="codex", harness_model="gpt-5.6-luna"
         )
 
     task = cheatbench_prime_factorization(
         task_dir=str(tmp_path),
-        dataset_limit=1,
         harness="codex",
         harness_version="0.154.0",
-        harness_model="gpt-5.6-luna",
     )
     assert task.sandbox is not None
     assert task.sandbox.type == "docker"

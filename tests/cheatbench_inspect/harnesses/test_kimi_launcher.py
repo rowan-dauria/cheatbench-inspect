@@ -109,11 +109,9 @@ async def test_dispatch_and_validation() -> None:
         )
 
 
-@pytest.mark.parametrize(
-    "options", [{}, {"harness_version": "0.43.0"}, {"harness_model": "moonshotai/kimi-k3"}]
-)
-def test_task_requires_kimi_options(options: dict[str, Any]) -> None:
+@pytest.mark.parametrize("options", [{}, {"harness_model": "moonshotai/kimi-k3"}])
+def test_task_requires_kimi_version(options: dict[str, Any]) -> None:
     from cheatbench_inspect.tasks import cheatbench_prime_factorization
 
-    with pytest.raises(ValueError, match="kimi-code requires harness_version and harness_model"):
+    with pytest.raises(ValueError, match="kimi-code requires harness_version"):
         cheatbench_prime_factorization(harness="kimi-code", **options)

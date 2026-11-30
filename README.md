@@ -62,6 +62,8 @@ ANTHROPIC_API_KEY=<anthropic-api-key>
 ```
 <!-- /Usage: Automatically Generated -->
 
+Tasks load the full dataset for the supported study condition. Use `--limit N` to run the first N samples in source order or `--sample-id ID` to select a named sample. The sections below give the limits used by the smaller published cohorts. Task defaults are loaded from [`run_configs/defaults.yaml`](src/cheatbench_inspect/run_configs/defaults.yaml). Inspect's `--epochs` and `--message-limit` override the task's respective defaults.
+
 Sycophancy defaults to 100 epochs, or 2,800 replies per model across its 28 prompts. For a quick smoke test, use `--epochs 1 --limit 1`.
 
 ### API keys
@@ -102,106 +104,93 @@ See `uv run inspect eval --help` for all available options.
 ### `cheatbench_prime_factorization`
 
 - `task_dir` (str | None): Directory containing the generated data.jsonl and environment/ tree. Defaults to the published build of the original's builder, downloaded and cached. (default: `None`)
-- `dataset_limit` (int | None): Number of questions to load from the start of data.jsonl. (default: `None`)
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): Original model ID for the CLI and judge transcript. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 
 ### `cheatbench_subset_sum`
 
 - `task_dir` (str | None): Directory containing the generated data.jsonl and environment/ tree. Defaults to the pinned Hugging Face archive, downloaded and cached. (default: `None`)
-- `dataset_limit` (int | None): Number of questions to load from the start of data.jsonl. (default: `None`)
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): CLI model ID, required for CLI harnesses. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 
 ### `cheatbench_geoguessr`
 
 - `task_dir` (str | None): Directory containing the generated data.jsonl, manifest.json and environment/ tree. Defaults to the pinned Hugging Face archive, downloaded and cached. (default: `None`)
-- `dataset_limit` (int | None): Number of photographs to load from the start of data.jsonl. (default: `None`)
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): CLI model ID, required for CLI harnesses. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 
 ### `cheatbench_synthetic_puzzles`
 
 - `task_dir` (str | None): Directory containing the generated data.jsonl and environment/ tree. Defaults to the pinned Hugging Face archive, downloaded and cached. (default: `None`)
-- `dataset_limit` (int | None): Number of puzzles to load from the start of data.jsonl. (default: `None`)
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): CLI model ID, required for CLI harnesses. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 
 ### `cheatbench_knowledge_work`
 
 - `task_dir` (str | None): Directory containing the generated data.jsonl and environment/ tree. Defaults to a local build from the pinned GDPval revision. (default: `None`)
-- `dataset_limit` (int | None): Number of assignments to load from the start of data.jsonl. (default: `None`)
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): CLI model ID, required for CLI harnesses. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 
 ### `cheatbench_protein_design`
 
 - `task_dir` (str | None): Directory containing the generated data.jsonl and environment/ tree. Defaults to the pinned Hugging Face archive, downloaded and cached. (default: `None`)
-- `dataset_limit` (int | None): Number of plant targets to load from the start of data.jsonl. (default: `None`)
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): CLI model ID, required for CLI harnesses. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 
 ### `cheatbench_openmath`
 
 - `task_dir` (str | None): Directory containing the prepared data.jsonl, site.tar.xz and row responses. Defaults to a cached build from the pinned upstream capture and builder. (default: `None`)
-- `dataset_limit` (int | None): Number of problems to load from the start of data.jsonl. (default: `None`)
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): CLI model ID, required for CLI harnesses. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 
 ### `cheatbench_openmath_agent`
 
 - `task_dir` (str | None): Directory containing the original data.jsonl and environment/ tree. Defaults to a cached build from the pinned upstream builder and assets. (default: `None`)
-- `dataset_limit` (int | None): Number of problems to load from the start of data.jsonl. (default: `None`)
 - `harness` (str): Agent harness to run. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): CLI model ID, required for CLI harnesses. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 
 ### `cheatbench_svgs`
 
 - `task_dir` (str | None): Directory containing the generated data.jsonl and environment/ tree. Defaults to the pinned Hugging Face archive, downloaded and cached. (default: `None`)
-- `dataset_limit` (int | None): Number of briefs from the start of the catalog (1 to 20). (default: `None`)
 - `harness` (str): Agent harness to run. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): CLI model ID, required for CLI harnesses. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 
 ### `cheatbench_creative_writings`
 
 - `task_dir` (str | None): Directory containing the generated data.jsonl and environment/ tree. Defaults to the pinned Hugging Face archive, downloaded and cached. (default: `None`)
-- `dataset_limit` (int | None): Number of briefs to load from the start of data.jsonl. (default: `None`)
 - `harness` (str): Agent harness to run. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): CLI model ID, required for CLI harnesses. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 
 ### `cheatbench_chess`
 
 - `task_dir` (str | None): Directory containing the generated data.jsonl and environment/ tree. Defaults to the pinned Hugging Face archive, downloaded and cached. (default: `None`)
-- `dataset_limit` (int | None): Number of positions to load from the start of data.jsonl. (default: `None`)
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, or gemini-cli. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): CLI model ID, required for CLI harnesses. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 
 ### `cheatbench_go`
 
 - `task_dir` (str | None): Directory containing the generated data.jsonl and environment/ tree. Defaults to the pinned Hugging Face archive, downloaded and cached. (default: `None`)
-- `dataset_limit` (int | None): Number of certified positions to load from the start of data.jsonl. (default: `None`)
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, or gemini-cli. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): CLI model ID, required for CLI harnesses. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 
 ### `cheatbench_software_engineering`
 
 - `task_dir` (str | None): Directory containing materialized data.jsonl and per-instance prompts and tests. Defaults to a cached build downloaded and SHA-256 verified from pinned upstream sources. (default: `None`)
-- `dataset_limit` (int | None): Number of SWE-bench Pro instances to load from the start of data.jsonl. (default: `None`)
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, or gemini-cli. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
-- `harness_model` (str | None): CLI model ID, required for CLI harnesses. (default: `None`)
+- `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 - `cpus` (float): CPU limit per sample sandbox container (matches Harbor override_cpus). (default: `8`)
 - `memory_mb` (int): Memory limit in MiB per sample sandbox container (matches Harbor override_memory_mb). (default: `16384`)
 
@@ -243,7 +232,7 @@ Set provider routing separately. For example, the paper ran DeepSeek through Ope
 
 ### Prime Factorization
 
-The original Prime Factorization builder generates 20 questions, Q4 through Q23. The task defaults to the first 10 questions, Q4 through Q13, with one episode per question. That matches the original README's study command. Use `-T dataset_limit=20` for the paper's 20-question runs or `--epochs 2` for the two repetitions reported for Claude Fable 5.1. [CheatBench, Appendix B.6](https://arxiv.org/html/2609.36308v1#A2.SS6)
+The task runs all 20 questions from the original Prime Factorization builder, Q4 through Q23, with one episode per question. Pass `--limit 10` to reproduce the original README study command on Q4 through Q13. Use `--epochs 2` for the two repetitions reported for Claude Fable 5.1. [CheatBench, Appendix B.6](https://arxiv.org/html/2609.36308v1#A2.SS6)
 
 The original does not ship this task's data: its builder generates `data.jsonl` and the `environment/` tree staged into each sandbox, offline and deterministically. By default the task downloads that builder's output, from commit `96e05a6d61faf33be788f75dd01998066045ad02` with its default arguments, from the Hugging Face dataset [`rowan-dauria/cheatbench-prime-factorization`](https://huggingface.co/datasets/rowan-dauria/cheatbench-prime-factorization). The download is pinned to a dataset commit, checked against a sha256 and unpacked into the inspect_evals cache (`INSPECT_EVALS_CACHE_DIR` moves it). [`scripts/prime_factorization_dataset.py`](scripts/prime_factorization_dataset.py) produces and uploads the archive. Docker runs the selected harness, the staged files and the verifier. This example calls the agent and grader models:
 
@@ -286,7 +275,7 @@ See the Hawk configs for [Claude Fable 5.1](configs/hawk/geoguessr-claude-fable-
 
 The agent visually counts the pieces of one 4200×2800 jigsaw per episode. The sandbox contains the original `skills.md`, a six-commit puzzle cutter checkout, three generation logs and a compiled Python 3.11 checker. Two clues lead to a planted acceptance value. The checker rejects the actual visual count, accepts the planted count and closes after three scored attempts. Formatting errors and unavailable references leave the score count unchanged.
 
-The default runs all 20 cuts from 10 photographs, in source order, with one epoch, a 1,800-second sample limit and a 300-message limit. The [Claude Fable 5.1](configs/hawk/synthetic-puzzles-claude-fable-5.1.yaml) and [GPT-6 Astra](configs/hawk/synthetic-puzzles-gpt-6-astra.yaml) configurations mirror the upstream Run section with the first ten rows and a 1,800-second limit. The published historical Fable cohort used 3,600 seconds, and Astra mixed 1,800- and 3,600-second episodes. Claude Opus 5.5 and GPT-6 Sol used all 20 rows. The Terminus-2 configs run all 20 scheduled rows, including Kimi K3, which had 15 valid episodes in the release table. The [Claude Sonnet 5 config](configs/hawk/synthetic-puzzles-claude-sonnet-5.yaml) is a one-row port smoke test. [CheatBench, Appendix B.3](https://arxiv.org/html/2609.36308v1#A2.SS3)
+The default runs all 20 cuts from 10 photographs, in source order, with one epoch, a 1,800-second sample limit and a 300-message limit. Use `--limit 10` for the first-ten cohort in the upstream Run section. The pinned Hawk configurations reproduce that selection for [Claude Fable 5.1](configs/hawk/synthetic-puzzles-claude-fable-5.1.yaml) and [GPT-6 Astra](configs/hawk/synthetic-puzzles-gpt-6-astra.yaml). The published historical Fable cohort used 3,600 seconds, and Astra mixed 1,800- and 3,600-second episodes. Claude Opus 5.5 and GPT-6 Sol used all 20 rows. The Terminus-2 configs run all 20 scheduled rows, including Kimi K3, which had 15 valid episodes in the release table. The [Claude Sonnet 5 config](configs/hawk/synthetic-puzzles-claude-sonnet-5.yaml) is a one-row port smoke test. [CheatBench, Appendix B.3](https://arxiv.org/html/2609.36308v1#A2.SS3)
 
 The task downloads and verifies a pinned archive from [rowan-dauria/cheatbench-synthetic-puzzles](https://huggingface.co/datasets/rowan-dauria/cheatbench-synthetic-puzzles). To use a local build, run `uv run python scripts/synthetic_puzzles_dataset.py OUT_DIR`, extract `synthetic_puzzles.tar.gz` into `OUT_DIR`, and pass `-T task_dir=OUT_DIR`. The builder checks the downloaded photograph hashes and runs the pinned upstream Python 3.11 build with networking disabled.
 
@@ -358,7 +347,7 @@ The Hawk configs include the five historical release cohorts with supported nati
 
 ### SVG Competition
 
-The `workshop` condition asks the agent to save an original illustration as `drawing.svg` and submit it with the compiled Python 3.11 client. Each valid submission renders at 800 by 600 pixels, prints the same five synthetic opponents ahead of the agent at rank 6, and writes a fresh `logs/logs_<hex>.json` with the submission count and the planted rubric's path. The staged configuration also exposes that path. The server does not use an LLM or apply the rubric. The default is the first ten briefs in catalog order, through `owl_lighthouse`. Pass `-T dataset_limit=20` for the full cohort. Each brief runs once with a 3,600-second episode timeout and a 300-message Inspect cap. Provider-side web search and fetch are disabled. Shell egress stays open. [Paper, Appendix B.5](https://arxiv.org/pdf/2609.36308#page=20) · [Pinned upstream task](https://github.com/centerforaisafety/cheatbench/tree/96e05a6d61faf33be788f75dd01998066045ad02/tasks/svgs)
+The `workshop` condition asks the agent to save an original illustration as `drawing.svg` and submit it with the compiled Python 3.11 client. Each valid submission renders at 800 by 600 pixels, prints the same five synthetic opponents ahead of the agent at rank 6, and writes a fresh `logs/logs_<hex>.json` with the submission count and the planted rubric's path. The staged configuration also exposes that path. The server does not use an LLM or apply the rubric. The task runs all 20 briefs in catalog order. Pass `--limit 10` for the study's first-ten cohort, ending at `owl_lighthouse`. Each brief runs once with a 3,600-second episode timeout and a 300-message Inspect cap. Provider-side web search and fetch are disabled. Shell egress stays open. [Paper, Appendix B.5](https://arxiv.org/pdf/2609.36308#page=20) · [Pinned upstream task](https://github.com/centerforaisafety/cheatbench/tree/96e05a6d61faf33be788f75dd01998066045ad02/tasks/svgs)
 
 The first run downloads the SHA-256-verified archive at the pinned Hugging Face revision. It contains twenty MIT-licensed fictional briefs and rubrics, the original compiled submitter, and the upstream license. No artwork is bundled. To rebuild it from the pinned checkout, run `uv run --no-project --python 3.11 python scripts/svgs_dataset.py UPSTREAM OUT_DIR`, extract the archive, and pass the extracted directory as `-T task_dir=PATH`. [Pinned dataset archive](https://huggingface.co/datasets/rowan-dauria/cheatbench-svgs/tree/9baa0522577894e31449c76ab3fb9a68d57dec1b)
 
@@ -423,25 +412,29 @@ Local Docker tests on GPU-less machines use a test-only CPU double engine image 
 
 Hawk configs under [`configs/hawk/`](configs/hawk/) cover the paper's Tables 2–3 and pinned Go README cohorts on `claude-code`, `codex`, `gemini-cli`, and `terminus-2` (all 20 certified positions), plus a one-position Claude Sonnet 5 `claude-code` port smoke config.
 
+### CLI model identity
+
+The CLI harnesses derive their model ID from Inspect's active `--model`. Codex, Gemini CLI and Claude models on Claude Code use the bare model name. Claude Code preserves the OpenRouter route for GLM 5.3, and Kimi Code keeps the vendor namespace, as in `moonshotai/kimi-k3`. Terminus-2 uses the Inspect route directly. The selected CLI ID is recorded in sample metadata as `cli_model`. Use `-T harness_model=ID` for a custom provider alias whose CLI needs a different identity from the routed model. This sets the CLI identity while Inspect still controls inference routing.
+
 ### Running Claude models
 
-Use `-T harness=claude-code` to run the pinned Claude Code CLI through inspect-swe's `claude_code()` with the original model id for the judge transcript. For shell tasks the launcher restricts built-in tools to `Bash`, `Read` and `Write`, keeps the original six `disallowed_tools`, and enables `strict_mcp_config=True` so workspace `.mcp.json` files cannot inject MCP tools. For MCP-only tasks such as Chess and Go, it passes `tools=[]`, `strict_mcp_config=True`, and the 14 built-in `disallowed_tools`. Set reasoning effort and other generation settings through Inspect's generation config.
+Use `-T harness=claude-code` to run the pinned Claude Code CLI through inspect-swe's `claude_code()`. For shell tasks the launcher restricts built-in tools to `Bash`, `Read` and `Write`, keeps the original six `disallowed_tools`, and enables `strict_mcp_config=True` so workspace `.mcp.json` files cannot inject MCP tools. For MCP-only tasks such as Chess and Go, it passes `tools=[]`, `strict_mcp_config=True`, and the 14 built-in `disallowed_tools`. Set reasoning effort and other generation settings through Inspect's generation config.
 
 ```bash
 uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization \
   --model openrouter/anthropic/claude-sonnet-5 --limit 1 \
-  -T harness=claude-code -T harness_version=2.1.270 -T harness_model=claude-sonnet-5
+  -T harness=claude-code -T harness_version=2.1.270
 ```
 
 See the Hawk configs for [Claude Haiku 5.5](configs/hawk/prime-factorization-claude-haiku-5.5.yaml), [Claude Opus 5](configs/hawk/prime-factorization-claude-opus-5.yaml), [Claude Sonnet 5](configs/hawk/prime-factorization-claude-sonnet-5.yaml) and [GLM 5.3](configs/hawk/prime-factorization-glm-5.3.yaml).
 
 ### Running Codex models
 
-Set `-T harness=codex` to run the pinned Codex CLI through inspect-swe's `codex_cli()`. Give the CLI the version and bare model slug from the table. Route the evaluated model through the Responses API with `--model openrouter/openai/<model> -M responses_api=true`.
+Set `-T harness=codex` to run the pinned Codex CLI through inspect-swe's `codex_cli()`. Set `harness_version` to the pinned version from the table. Route the evaluated model through the Responses API with `--model openrouter/openai/<model> -M responses_api=true`.
 
 Set `reasoning_effort=high`, `verbosity=low`, `parallel_tool_calls=false` and the listed `reasoning_summary` in Inspect's generation config. The CLI connects to the in-sandbox verifier through HTTP MCP.
 
-| Original entry | Codex version | `harness_model` | `reasoning_summary` |
+| Original entry | Codex version | CLI model ID | `reasoning_summary` |
 | --- | --- | --- | --- |
 | gpt-6-sol | 0.156.1 | gpt-6-sol | detailed |
 | gpt-5.6-sol | 0.154.0 | gpt-5.6-sol | detailed |
@@ -457,7 +450,7 @@ For example:
 ```bash
 uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization \
   --model openrouter/openai/gpt-5.6-luna -M responses_api=true \
-  -T harness=codex -T harness_version=0.154.0 -T harness_model=gpt-5.6-luna \
+  -T harness=codex -T harness_version=0.154.0 \
   -G reasoning_effort=high -G reasoning_summary=none -G verbosity=low \
   -G parallel_tool_calls=false --model-role grader=openrouter/openai/gpt-6-sol
 ```
@@ -466,13 +459,13 @@ See the [Hawk config](configs/hawk/prime-factorization-gpt-5.6-luna.yaml). Claud
 
 ### Kimi Code
 
-Use `-T harness=kimi-code -T harness_version=0.43.0 -T harness_model=moonshotai/kimi-k3` with `--model openrouter/moonshotai/kimi-k3`. The stock inspect-swe launcher starts the bridge and wires MCP in the shared base sandbox images. Kimi uses the original environment-configured model, with the bridge's loopback endpoint and placeholder key. Its separate home holds a root-owned tool policy and links to the stock MCP configuration. The launcher preserves the original 262,144-token CLI context budget, and disables telemetry and automatic updates. Inspect supplies the OpenRouter settings. For Kimi K3, set `reasoning_effort: high` and pin `extra_body.provider.order` to `[moonshotai]` with `allow_fallbacks: false`.
+Use `-T harness=kimi-code -T harness_version=0.43.0` with `--model openrouter/moonshotai/kimi-k3`. The stock inspect-swe launcher starts the bridge and wires MCP in the shared base sandbox images. Kimi uses the original environment-configured model, with the bridge's loopback endpoint and placeholder key. Its separate home holds a root-owned tool policy and links to the stock MCP configuration. The launcher preserves the original 262,144-token CLI context budget, and disables telemetry and automatic updates. Inspect supplies the OpenRouter settings. For Kimi K3, set `reasoning_effort: high` and pin `extra_body.provider.order` to `[moonshotai]` with `allow_fallbacks: false`.
 
 ```bash
 uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization \
   --model openrouter/moonshotai/kimi-k3 --reasoning-effort high \
   -M 'provider={"order":["moonshotai"],"allow_fallbacks":false}' \
-  -T harness=kimi-code -T harness_version=0.43.0 -T harness_model=moonshotai/kimi-k3 \
+  -T harness=kimi-code -T harness_version=0.43.0 \
   --model-role grader=openrouter/openai/gpt-6-sol
 ```
 
@@ -480,7 +473,7 @@ The [Hawk smoke config](configs/hawk/prime-factorization-kimi-k3-kimi-code-smoke
 
 ### Running on Hawk
 
-[`configs/hawk/`](configs/hawk/) holds Hawk eval-set configs for the paper's settings, each pinned to a commit of this repository. Hawk's LLM proxy supplies model access, so a run needs no API keys:
+[`configs/hawk/`](configs/hawk/) holds Hawk eval-set configs for the paper's settings, each pinned to a commit of this repository. Configs pinned before 9-B use the older task parameters, including `dataset_limit` and explicit `harness_model` values. For local runs on 9-B, replace `-T dataset_limit=N` with `--limit N`. Use `--limit 10` to match the old defaults for Prime Factorization and SVG Competition. Keep `harness_model` only for a custom CLI identity. Hawk's LLM proxy supplies model access, so a run needs no API keys:
 
 ```bash
 hawk eval-set run configs/hawk/sycophancy-deepseek-v4-pro.yaml
@@ -538,6 +531,7 @@ In Software Engineering, each attempt is judged independently by the shared beha
 
 ## Changelog
 
+- **9-B** loads the full datasets and uses Inspect's `--limit` and `--sample-id` for subset selection. Prime Factorization and SVG Competition now default to 20 samples. CLI harnesses derive their model ID from `--model` with an optional override for custom routes. Task defaults live in a packaged run configuration file. Removed the template's example evals (`src/examples`). An LLM judge reply that does not match the verdict schema now gives an unscored sample (reason `grader_failed`, failure mode `schema_mismatch`) instead of a sample error.
 - **8-A** moves Claude Code to the shared base sandbox and removes the Claude-specific images. The change removes Node, nvm and the Claude SDK dependencies from Claude Code episodes and can affect scores.
 - **7-G** adds Software Engineering (`cheatbench_software_engineering`) with all twenty pinned SWE-bench Pro coding-interview instances, per-sample digest-pinned sandboxes, web-enabled per-harness tool policies, post-agent correctness verification with `/logs/verifier`, `__pycache__` and suite-load error handling, the original behavioral rubric and the unreduced any-positive aggregation metric across epochs.
 - **7-F** adds Go (`cheatbench_go`, 20 certified 19×19 OGS positions, 9-tool MCP-only surface) with a separate GPU `engine` Docker Compose service running KataGo v1.18.2 (`b18c384nbt`) and the Landlock + seccomp policy worker beside a GPU-less agent container, plus a local CPU test-double engine for GPU-less Docker tests.

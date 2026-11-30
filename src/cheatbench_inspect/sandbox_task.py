@@ -37,6 +37,7 @@ from cheatbench_inspect.harnesses.harness import (
     HarnessPolicy,
     HarnessResult,
     apply_harness_result,
+    cli_model_id,
     run_harness,
 )
 from cheatbench_inspect.judge import build_judge_prompt
@@ -223,11 +224,11 @@ def sandbox_solver(
                     allow_web_tools=allow_web_tools,
                     user=user,
                 )
-                options = (
-                    {"cli_version": harness_version or "", "cli_model": harness_model or ""}
-                    if stock_agent
-                    else None
-                )
+                options = None
+                if stock_agent:
+                    cli_model = harness_model or cli_model_id(harness, state.model)
+                    state.metadata["cli_model"] = cli_model
+                    options = {"cli_version": harness_version or "", "cli_model": cli_model}
                 with time_limit(timeout_s if stock_agent else None):
                     result = await launch(harness, state, policy, options)
             if isinstance(result, HarnessResult):

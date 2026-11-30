@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from inspect_ai.agent import AgentState
-from inspect_ai.model import ModelOutput
+from inspect_ai.model import ModelName, ModelOutput
 from inspect_ai.solver import TaskState
 
 from cheatbench_inspect.harnesses.container import AGENT_USER
@@ -117,6 +117,22 @@ _CLI_OPTIONS = {"cli_version", "cli_model"}
 def validate_harness(name: str) -> None:
     if name not in _HARNESSES:
         raise ValueError(f"Unknown harness {name!r}; known harnesses: {', '.join(_HARNESSES)}")
+
+
+def cli_model_id(harness: str, model: ModelName) -> str:
+    """Derive the CLI identity while Inspect keeps the full inference route."""
+    name = model.name
+    if model.api == "openrouter":
+        # OpenRouter routing modifiers do not belong in the CLI model ID.
+        name = name.split(":", 1)[0]
+    if harness == "kimi-code":
+        # Kimi takes the vendor-qualified model name from the upstream config.
+        return name
+    slug = name.rsplit("/", 1)[-1]
+    if harness == "claude-code" and model.api == "openrouter" and not slug.startswith("claude-"):
+        # The original Claude harness presents the full route for GLM.
+        return f"{model.api}/{name}"
+    return slug
 
 
 async def run_harness(

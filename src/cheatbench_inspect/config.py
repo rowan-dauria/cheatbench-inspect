@@ -14,15 +14,14 @@ DEFAULT_JUDGE_REASONING_EFFORT = "high"
 @dataclass(frozen=True)
 class TaskDefaults:
     epochs: int
-    max_turns: int | None = None
+    message_limit: int | None = None
     timeout_s: int | None = None
-    dataset_limit: int | None = None
 
 
 @cache
 def _task_defaults_data() -> dict:
-    with (Path(__file__).parent / "eval.yaml").open() as file:
-        return yaml.safe_load(file)["metadata"]["extras"]["task_defaults"]
+    with (Path(__file__).parent / "run_configs" / "defaults.yaml").open() as file:
+        return yaml.safe_load(file)
 
 
 def load_task_defaults(task: str) -> TaskDefaults:

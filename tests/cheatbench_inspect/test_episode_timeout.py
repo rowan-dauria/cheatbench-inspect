@@ -1,16 +1,54 @@
 import asyncio
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 from inspect_ai import Task
 from inspect_ai import eval as inspect_eval
 from inspect_ai.agent import AgentState
 from inspect_ai.dataset import Sample
-from inspect_ai.model import ChatMessageAssistant
+from inspect_ai.model import ChatMessageAssistant, ModelName
 from inspect_ai.scorer import Score, scorer
-from inspect_ai.solver import solver
+from inspect_ai.solver import TaskState, solver
 
 from cheatbench_inspect.sandbox_task import sandbox_solver
+
+
+@pytest.mark.parametrize(
+    ("harness", "model", "override", "expected"),
+    [
+        ("claude-code", "anthropic/claude-sonnet-5", None, "claude-sonnet-5"),
+        ("claude-code", "openrouter/anthropic/claude-opus-5", None, "claude-opus-5"),
+        ("claude-code", "openrouter/z-ai/glm-5.3", None, "openrouter/z-ai/glm-5.3"),
+        ("codex", "openrouter/openai/gpt-5.6-luna:extended", None, "gpt-5.6-luna"),
+        ("codex", "openai/gpt-6-sol", None, "gpt-6-sol"),
+        ("gemini-cli", "google/gemini-3.8-flash", None, "gemini-3.8-flash"),
+        ("gemini-cli", "openrouter/google/gemini-3.8-flash", None, "gemini-3.8-flash"),
+        ("kimi-code", "openrouter/moonshotai/kimi-k3", None, "moonshotai/kimi-k3"),
+        ("claude-code", "anthropic/gateway-alias", "claude-sonnet-5", "claude-sonnet-5"),
+    ],
+)
+async def test_solver_passes_cli_model_identity(
+    harness: str, model: str, override: str | None, expected: str
+) -> None:
+    state = TaskState(
+        model=ModelName(model),
+        sample_id=1,
+        epoch=1,
+        input="solve",
+        messages=[],
+        metadata={"staged_files": []},
+    )
+    launch = AsyncMock(return_value=AgentState(messages=[]))
+    episode = sandbox_solver(
+        harness, "1", override, 3600, stage_files=AsyncMock(), launch_harness=launch
+    )
+
+    await episode(state, AsyncMock())
+
+    assert launch.call_args.args[3] == {"cli_version": "1", "cli_model": expected}
+    assert state.metadata["cli_model"] == expected
+    assert str(state.model) == model
 
 
 @pytest.mark.parametrize("harness", ["claude-code", "codex", "gemini-cli", "kimi-code"])

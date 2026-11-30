@@ -30,7 +30,6 @@ def test_task_defaults_and_prompt(task_dir: Path) -> None:
     assert task.time_limit is None
     assert task.epochs == 1
     assert load_task_defaults("openmath_agent").timeout_s == 3600
-    assert load_task_defaults("openmath_agent").dataset_limit == 20
 
 
 @pytest.mark.parametrize(

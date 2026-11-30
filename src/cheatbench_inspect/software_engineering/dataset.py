@@ -298,7 +298,6 @@ def record_to_sample(
 def get_dataset(
     task_dir: Path,
     *,
-    limit: int | None = None,
     compose_dir: Path | None = None,
     cpus: float | None = None,
     memory_mb: int | None = None,
@@ -314,5 +313,4 @@ def get_dataset(
             cpus=cpus,
             memory_mb=memory_mb,
         ),
-        limit=limit,
     )

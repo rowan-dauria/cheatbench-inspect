@@ -61,6 +61,7 @@ include = ["cheatbench_inspect*"] # examples/ stays out of the wheel
 [tool.setuptools.package-data]
 "cheatbench_inspect" = [
     "eval.yaml",
+    "run_configs/defaults.yaml",
     "resources/judge.txt",
 ]
 "cheatbench_inspect.harnesses" = [

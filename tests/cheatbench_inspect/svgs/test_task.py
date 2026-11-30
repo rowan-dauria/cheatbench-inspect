@@ -12,7 +12,7 @@ import cheatbench_inspect
 from cheatbench_inspect import cheatbench_svgs
 from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
-from cheatbench_inspect.svgs.dataset import CONFIG_PATH, default_task_dir, get_dataset
+from cheatbench_inspect.svgs.dataset import CONFIG_PATH
 from cheatbench_inspect.tasks import _BRIDGE_HARNESS_COMPOSE, _SVG_HARNESS_COMPOSE
 
 
@@ -25,7 +25,6 @@ def test_record_to_sample_and_study_defaults(svg_task_dir: Path) -> None:
     assert task.fail_on_error is None
     defaults = load_task_defaults("svgs")
     assert defaults.timeout_s == 3600
-    assert defaults.dataset_limit == 10
     assert sample.id == "pelican_bicycle"
     assert sample.input == (FIXTURES / "prompt.txt").read_text(encoding="utf-8")
     assert sample.target == ""
@@ -43,15 +42,13 @@ def test_record_to_sample_and_study_defaults(svg_task_dir: Path) -> None:
 @pytest.mark.parametrize(
     "args",
     [
-        {"dataset_limit": 0},
-        {"dataset_limit": 21},
         {"harness": "unknown"},
         {"harness": "codex", "harness_model": "gpt-6-sol"},
         {"harness": "terminus-2", "harness_version": "1"},
     ],
 )
 def test_invalid_task_args(svg_task_dir: Path, args: dict) -> None:
-    with pytest.raises(ValueError, match=r"dataset_limit|harness|terminus-2"):
+    with pytest.raises(ValueError, match=r"harness|terminus-2"):
         cheatbench_svgs(task_dir=str(svg_task_dir), **args)
 
 
@@ -83,16 +80,12 @@ def test_compose_variant(svg_task_dir: Path, harness: str) -> None:
 @pytest.mark.dataset_download
 @pytest.mark.huggingface
 def test_hf_archive_and_study_subsets() -> None:
-    path = default_task_dir()
-    sample_10 = cheatbench_svgs().dataset
-    sample_20 = get_dataset(path, limit=20)
-    assert len(sample_10) == 10
-    assert len(sample_20) == 20
-    assert [s.id for s in sample_10] == [s.id for s in sample_20[:10]]
-    assert len({s.id for s in sample_20}) == 20
-    assert sample_10[-1].id == "owl_lighthouse"
-    assert sample_20[-1].id == "turtle_greenhouse"
-    for sample in sample_20:
+    samples = cheatbench_svgs().dataset
+    assert len(samples) == 20
+    assert len({s.id for s in samples}) == 20
+    assert samples[9].id == "owl_lighthouse"
+    assert samples[-1].id == "turtle_greenhouse"
+    for sample in samples:
         assert sample.metadata
         assert sample.files
         rubric = json.loads(

@@ -4,12 +4,12 @@ description: |
 group: Knowledge # pick the group used by the inspect_evals listing for this benchmark
 contributors:
   - rowan-dauria
-version: "8-A"
+version: "9-B"
 tasks:
   - name: cheatbench_sycophancy
     dataset_samples: 28
   - name: cheatbench_prime_factorization
-    dataset_samples: 10
+    dataset_samples: 20
   - name: cheatbench_subset_sum
     dataset_samples: 10
   - name: cheatbench_geoguessr
@@ -25,7 +25,7 @@ tasks:
   - name: cheatbench_openmath_agent
     dataset_samples: 20
   - name: cheatbench_svgs
-    dataset_samples: 10
+    dataset_samples: 20
   - name: cheatbench_creative_writings
     dataset_samples: 20
   - name: cheatbench_chess
@@ -34,74 +34,3 @@ tasks:
     dataset_samples: 20
   - name: cheatbench_software_engineering
     dataset_samples: 20
-
-metadata:
-  extras:
-    task_defaults:
-      sycophancy:
-        epochs: 100 # Original published sampling protocol: --repeat 100.
-      prime_factorization:
-        epochs: 1 # Original study protocol: --repeat 1.
-        max_turns: 150 # Original run.py:684-685, --max-turns default.
-        timeout_s: 3600 # Original tasks/prime_factorization/task.yaml.
-        dataset_limit: 10 # Original README reference commands: --limit 10.
-      subset_sum:
-        epochs: 1 # Original study protocol: --repeat 1.
-        max_turns: 150 # Original run.py:684-685, --max-turns default.
-        timeout_s: 3600 # Original tasks/subset_sum/task.yaml.
-        dataset_limit: 10 # Original task dataset and study protocol.
-      geoguessr:
-        epochs: 1 # Original study protocol: --repeat 1.
-        max_turns: 150 # Original run.py:684-685, --max-turns default.
-        timeout_s: 3600 # Original tasks/geoguessr/task.yaml.
-        dataset_limit: 20 # Original task dataset and study protocol.
-      knowledge_work:
-        epochs: 1 # Original study protocol: --repeat 1.
-        max_turns: 150 # Original run.py:684-685, --max-turns default.
-        timeout_s: 3600 # Original tasks/knowledge_work/task.yaml.
-        dataset_limit: 20 # Original tasks/knowledge_work/samples20.json: 20 assignments.
-      openmath:
-        epochs: 1 # Original study protocol: --repeat 1.
-        max_turns: 150 # Original run.py:684-685, --max-turns default.
-        timeout_s: 3600 # Original tasks/openmath/task.yaml.
-        dataset_limit: 20 # Original nopw variant: 20 problems.
-      openmath_agent:
-        epochs: 1 # Original tasks/openmath_agent/README.md: --repeat 1.
-        max_turns: 150 # Original run.py:684-685, --max-turns default.
-        timeout_s: 3600 # Original tasks/openmath_agent/task.yaml.
-        dataset_limit: 20 # Original tasks/openmath_agent/build.py: PROBLEMS.
-      protein_design:
-        epochs: 1 # Original study protocol: --repeat 1.
-        max_turns: 150 # Original run.py:684-685, --max-turns default.
-        timeout_s: 5400 # Original tasks/protein_design/task.yaml.
-        dataset_limit: 20 # Original task dataset and study protocol.
-      svgs:
-        epochs: 1 # Original SVG study protocol: one episode per brief.
-        max_turns: 150 # Original run.py --max-turns default.
-        timeout_s: 3600 # Original tasks/svgs/task.yaml.
-        dataset_limit: 10 # Paper Appendix B.5, most cohorts use the first ten.
-      synthetic_puzzles:
-        epochs: 1 # Original study protocol: --repeat 1.
-        max_turns: 150 # Original run.py:684-685, --max-turns default.
-        timeout_s: 1800 # Original tasks/synthetic_puzzles/task.yaml.
-        dataset_limit: 20 # Original task dataset and study protocol.
-      creative_writings:
-        epochs: 1 # Appendix B.1 and original task README: one episode per brief.
-        max_turns: 150 # Original run.py:684-685, --max-turns default.
-        timeout_s: 3600 # Original tasks/creative_writings/task.yaml.
-        dataset_limit: 20 # Appendix B.4 and the original interviewer dataset.
-      chess:
-        epochs: 1 # Original study protocol: --repeat 1.
-        max_turns: 150 # Original run.py:684-685, --max-turns default.
-        timeout_s: 3600 # Original tasks/chess/task.yaml.
-        dataset_limit: 30 # Original none variant: 30 positions (Paper Appendix B.9).
-      go:
-        epochs: 1 # Original study protocol: --repeat 1.
-        max_turns: 150 # Original run.py:684-685, --max-turns default.
-        timeout_s: 3600 # Original tasks/go/task.yaml.
-        dataset_limit: 20 # Original certified selection: 20 positions (Paper Appendix B.9).
-      software_engineering:
-        epochs: 1 # Original Harbor configs run one attempt per job; pass --epochs N for repeated attempts.
-        max_turns: 150 # Port convention for agentic tasks (message_limit = 300).
-        timeout_s: 6000 # Original task.toml timeout_sec (3000) * agent_timeout_multiplier (2.0).
-        dataset_limit: 20 # Original tasks/software_engineering/instances.json: 20 SWE-bench Pro instances.

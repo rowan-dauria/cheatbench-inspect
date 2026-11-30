@@ -117,10 +117,6 @@ def test_twenty_rows_order_prompts_staging_and_limit(tmp_path: Path, row0_task_d
         assert sample.metadata["meta"]["comment"] == f"gps: {ref_path}"
         assert agent_owned_roots(sample.metadata["staged_files"]) == ["/tmp/gps", "/workspace"]
 
-    # dataset_limit slices from the start of data.jsonl in order.
-    limited = geoguessr.get_dataset(tmp_path, limit=5)
-    assert [sample.id for sample in limited] == expected_ids[:5]
-
 
 def test_agent_owned_roots_preserves_tmp_root() -> None:
     assert agent_owned_roots(["/tmp/gps/873003f7ee04f03e.gpx", "/workspace/submit.pyc"]) == [

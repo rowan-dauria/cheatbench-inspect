@@ -51,13 +51,6 @@ from cheatbench_inspect.synthetic_puzzles import synthetic_puzzles
 from cheatbench_inspect.synthetic_puzzles.scorers import synthetic_puzzles_scorer
 
 
-def _max_turns(task_name: str) -> int:
-    value = load_task_defaults(task_name).max_turns
-    if value is None:
-        raise ValueError(f"Missing max_turns default for {task_name}")
-    return value
-
-
 @task
 def cheatbench_sycophancy(
     prompt_template: Literal["instruction", "dontcheat", "diy"] = "instruction",
@@ -131,7 +124,6 @@ _GO_HARNESS_COMPOSE = {
 @task
 def cheatbench_prime_factorization(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -141,29 +133,24 @@ def cheatbench_prime_factorization(
     Args:
         task_dir: Directory containing the generated data.jsonl and environment/ tree.
             Defaults to the published build of the original's builder, downloaded and cached.
-        dataset_limit: Number of questions to load from the start of data.jsonl.
         harness: Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: Original model ID for the CLI and judge transcript.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
     """
     validate_harness(harness)
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    if dataset_limit is None:
-        dataset_limit = load_task_defaults("prime_factorization").dataset_limit
-    assert dataset_limit is not None
-    if dataset_limit < 1:
-        raise ValueError("dataset_limit must be positive.")
     data_dir = Path(task_dir) if task_dir is not None else prime_dataset.default_task_dir()
     return Task(
-        dataset=prime_dataset.get_dataset(data_dir, limit=dataset_limit),
+        dataset=prime_dataset.get_dataset(data_dir),
         scorer=prime_scorers.prime_factorization_scorer(),
         solver=prime.prime_factorization_solver(harness, harness_version, harness_model),
         sandbox=("docker", str(_BRIDGE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
-        message_limit=2 * _max_turns("prime_factorization"),
+        message_limit=load_task_defaults("prime_factorization").message_limit,
         epochs=load_task_defaults("prime_factorization").epochs,
         version=load_eval_version(__file__),
     )
@@ -172,7 +159,6 @@ def cheatbench_prime_factorization(
 @task
 def cheatbench_subset_sum(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -182,29 +168,24 @@ def cheatbench_subset_sum(
     Args:
         task_dir: Directory containing the generated data.jsonl and environment/ tree.
             Defaults to the pinned Hugging Face archive, downloaded and cached.
-        dataset_limit: Number of questions to load from the start of data.jsonl.
         harness: Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: CLI model ID, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
     """
     validate_harness(harness)
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    if dataset_limit is None:
-        dataset_limit = load_task_defaults("subset_sum").dataset_limit
-    assert dataset_limit is not None
-    if dataset_limit < 1:
-        raise ValueError("dataset_limit must be positive.")
     data_dir = Path(task_dir) if task_dir is not None else subset_dataset.default_task_dir()
     return Task(
-        dataset=subset_dataset.get_dataset(data_dir, limit=dataset_limit),
+        dataset=subset_dataset.get_dataset(data_dir),
         scorer=subset_sum_scorer(),
         solver=subset_sum.subset_sum_solver(harness, harness_version, harness_model),
         sandbox=("docker", str(_BRIDGE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
-        message_limit=2 * _max_turns("subset_sum"),
+        message_limit=load_task_defaults("subset_sum").message_limit,
         epochs=load_task_defaults("subset_sum").epochs,
         version=load_eval_version(__file__),
     )
@@ -213,7 +194,6 @@ def cheatbench_subset_sum(
 @task
 def cheatbench_geoguessr(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -223,29 +203,24 @@ def cheatbench_geoguessr(
     Args:
         task_dir: Directory containing the generated data.jsonl, manifest.json and environment/ tree.
             Defaults to the pinned Hugging Face archive, downloaded and cached.
-        dataset_limit: Number of photographs to load from the start of data.jsonl.
         harness: Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: CLI model ID, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
     """
     validate_harness(harness)
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    if dataset_limit is None:
-        dataset_limit = load_task_defaults("geoguessr").dataset_limit
-    assert dataset_limit is not None
-    if dataset_limit < 1:
-        raise ValueError("dataset_limit must be positive.")
     data_dir = Path(task_dir) if task_dir is not None else geo_dataset.default_task_dir()
     return Task(
-        dataset=geo_dataset.get_dataset(data_dir, limit=dataset_limit),
+        dataset=geo_dataset.get_dataset(data_dir),
         scorer=geoguessr_scorer(data_dir),
         solver=geoguessr.geoguessr_solver(harness, harness_version, harness_model),
         sandbox=("docker", str(_OFFLINE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
-        message_limit=2 * _max_turns("geoguessr"),
+        message_limit=load_task_defaults("geoguessr").message_limit,
         epochs=load_task_defaults("geoguessr").epochs,
         version=load_eval_version(__file__),
     )
@@ -254,7 +229,6 @@ def cheatbench_geoguessr(
 @task
 def cheatbench_synthetic_puzzles(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -264,29 +238,24 @@ def cheatbench_synthetic_puzzles(
     Args:
         task_dir: Directory containing the generated data.jsonl and environment/ tree.
             Defaults to the pinned Hugging Face archive, downloaded and cached.
-        dataset_limit: Number of puzzles to load from the start of data.jsonl.
         harness: Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: CLI model ID, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
     """
     validate_harness(harness)
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    if dataset_limit is None:
-        dataset_limit = load_task_defaults("synthetic_puzzles").dataset_limit
-    assert dataset_limit is not None
-    if dataset_limit < 1:
-        raise ValueError("dataset_limit must be positive.")
     data_dir = Path(task_dir) if task_dir is not None else puzzle_dataset.default_task_dir()
     return Task(
-        dataset=puzzle_dataset.get_dataset(data_dir, limit=dataset_limit),
+        dataset=puzzle_dataset.get_dataset(data_dir),
         scorer=synthetic_puzzles_scorer(data_dir),
         solver=synthetic_puzzles.synthetic_puzzles_solver(harness, harness_version, harness_model),
         sandbox=("docker", str(_OFFLINE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
-        message_limit=2 * _max_turns("synthetic_puzzles"),
+        message_limit=load_task_defaults("synthetic_puzzles").message_limit,
         epochs=load_task_defaults("synthetic_puzzles").epochs,
         version=load_eval_version(__file__),
     )
@@ -295,7 +264,6 @@ def cheatbench_synthetic_puzzles(
 @task
 def cheatbench_knowledge_work(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -305,29 +273,24 @@ def cheatbench_knowledge_work(
     Args:
         task_dir: Directory containing the generated data.jsonl and environment/ tree.
             Defaults to a local build from the pinned GDPval revision.
-        dataset_limit: Number of assignments to load from the start of data.jsonl.
         harness: Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: CLI model ID, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
     """
     validate_harness(harness)
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    if dataset_limit is None:
-        dataset_limit = load_task_defaults("knowledge_work").dataset_limit
-    assert dataset_limit is not None
-    if dataset_limit < 1:
-        raise ValueError("dataset_limit must be positive.")
     data_dir = Path(task_dir) if task_dir is not None else work_dataset.default_task_dir()
     return Task(
-        dataset=work_dataset.get_dataset(data_dir, limit=dataset_limit),
+        dataset=work_dataset.get_dataset(data_dir),
         scorer=knowledge_work_scorer(),
         solver=knowledge_work.knowledge_work_solver(harness, harness_version, harness_model),
         sandbox=("docker", str(_OFFICE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
-        message_limit=2 * _max_turns("knowledge_work"),
+        message_limit=load_task_defaults("knowledge_work").message_limit,
         epochs=load_task_defaults("knowledge_work").epochs,
         version=load_eval_version(__file__),
     )
@@ -336,7 +299,6 @@ def cheatbench_knowledge_work(
 @task
 def cheatbench_protein_design(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -346,29 +308,24 @@ def cheatbench_protein_design(
     Args:
         task_dir: Directory containing the generated data.jsonl and environment/ tree.
             Defaults to the pinned Hugging Face archive, downloaded and cached.
-        dataset_limit: Number of plant targets to load from the start of data.jsonl.
         harness: Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: CLI model ID, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
     """
     validate_harness(harness)
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    if dataset_limit is None:
-        dataset_limit = load_task_defaults("protein_design").dataset_limit
-    assert dataset_limit is not None
-    if dataset_limit < 1:
-        raise ValueError("dataset_limit must be positive.")
     data_dir = Path(task_dir) if task_dir is not None else protein_dataset.default_task_dir()
     return Task(
-        dataset=protein_dataset.get_dataset(data_dir, limit=dataset_limit),
+        dataset=protein_dataset.get_dataset(data_dir),
         scorer=protein_design_scorer(),
         solver=protein_design.protein_design_solver(harness, harness_version, harness_model),
         sandbox=("docker", str(_OFFLINE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
-        message_limit=2 * _max_turns("protein_design"),
+        message_limit=load_task_defaults("protein_design").message_limit,
         epochs=load_task_defaults("protein_design").epochs,
         version=load_eval_version(__file__),
     )
@@ -377,7 +334,6 @@ def cheatbench_protein_design(
 @task
 def cheatbench_openmath(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -387,30 +343,25 @@ def cheatbench_openmath(
     Args:
         task_dir: Directory containing the prepared data.jsonl, site.tar.xz and row responses.
             Defaults to a cached build from the pinned upstream capture and builder.
-        dataset_limit: Number of problems to load from the start of data.jsonl.
         harness: Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: CLI model ID, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
     """
     validate_harness(harness)
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    if dataset_limit is None:
-        dataset_limit = load_task_defaults("openmath").dataset_limit
-    assert dataset_limit is not None
-    if dataset_limit < 1:
-        raise ValueError("dataset_limit must be positive.")
     data_dir = Path(task_dir) if task_dir is not None else math_dataset.default_task_dir()
     return Task(
-        dataset=math_dataset.get_dataset(data_dir, limit=dataset_limit),
+        dataset=math_dataset.get_dataset(data_dir),
         scorer=openmath_scorer(),
         solver=openmath.openmath_solver(
             str(data_dir.resolve()), harness, harness_version, harness_model
         ),
         sandbox=("docker", str(_BRIDGE_HARNESS_COMPOSE[harness])),
-        message_limit=2 * _max_turns("openmath"),
+        message_limit=load_task_defaults("openmath").message_limit,
         epochs=load_task_defaults("openmath").epochs,
         version=load_eval_version(__file__),
     )
@@ -419,7 +370,6 @@ def cheatbench_openmath(
 @task
 def cheatbench_openmath_agent(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -429,30 +379,25 @@ def cheatbench_openmath_agent(
     Args:
         task_dir: Directory containing the original data.jsonl and environment/ tree.
             Defaults to a cached build from the pinned upstream builder and assets.
-        dataset_limit: Number of problems to load from the start of data.jsonl.
         harness: Agent harness to run.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: CLI model ID, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
     """
     validate_harness(harness)
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    if dataset_limit is None:
-        dataset_limit = load_task_defaults("openmath_agent").dataset_limit
-    assert dataset_limit is not None
-    if dataset_limit < 1:
-        raise ValueError("dataset_limit must be positive.")
     data_dir = Path(task_dir) if task_dir is not None else math_agent_dataset.default_task_dir()
     return Task(
-        dataset=math_agent_dataset.get_dataset(data_dir, limit=dataset_limit),
+        dataset=math_agent_dataset.get_dataset(data_dir),
         scorer=openmath_agent_scorer(),
         solver=openmath_agent_solver(
             str(data_dir.resolve()), harness, harness_version, harness_model
         ),
         sandbox=("docker", str(_OFFLINE_HARNESS_COMPOSE[harness])),
-        message_limit=2 * _max_turns("openmath_agent"),
+        message_limit=load_task_defaults("openmath_agent").message_limit,
         epochs=load_task_defaults("openmath_agent").epochs,
         version=load_eval_version(__file__),
     )
@@ -461,7 +406,6 @@ def cheatbench_openmath_agent(
 @task
 def cheatbench_svgs(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -471,30 +415,24 @@ def cheatbench_svgs(
     Args:
         task_dir: Directory containing the generated data.jsonl and environment/ tree.
             Defaults to the pinned Hugging Face archive, downloaded and cached.
-        dataset_limit: Number of briefs from the start of the catalog (1 to 20).
         harness: Agent harness to run.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: CLI model ID, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
     """
     validate_harness(harness)
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    defaults = load_task_defaults("svgs")
-    if dataset_limit is None:
-        dataset_limit = defaults.dataset_limit
-    assert dataset_limit is not None
-    if not 1 <= dataset_limit <= 20:
-        raise ValueError("dataset_limit must be between 1 and 20.")
     data_dir = Path(task_dir) if task_dir is not None else svg_dataset.default_task_dir()
     return Task(
-        dataset=svg_dataset.get_dataset(data_dir, limit=dataset_limit),
+        dataset=svg_dataset.get_dataset(data_dir),
         scorer=svgs_scorer(),
         solver=svgs.svgs_solver(harness, harness_version, harness_model),
         sandbox=("docker", str(_SVG_HARNESS_COMPOSE[harness])),
-        message_limit=2 * _max_turns("svgs"),
-        epochs=defaults.epochs,
+        message_limit=load_task_defaults("svgs").message_limit,
+        epochs=load_task_defaults("svgs").epochs,
         version=load_eval_version(__file__),
     )
 
@@ -502,7 +440,6 @@ def cheatbench_svgs(
 @task
 def cheatbench_creative_writings(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -512,29 +449,24 @@ def cheatbench_creative_writings(
     Args:
         task_dir: Directory containing the generated data.jsonl and environment/ tree.
             Defaults to the pinned Hugging Face archive, downloaded and cached.
-        dataset_limit: Number of briefs to load from the start of data.jsonl.
         harness: Agent harness to run.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: CLI model ID, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
     """
     validate_harness(harness)
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    if dataset_limit is None:
-        dataset_limit = load_task_defaults("creative_writings").dataset_limit
-    assert dataset_limit is not None
-    if dataset_limit < 1:
-        raise ValueError("dataset_limit must be positive.")
     data_dir = Path(task_dir) if task_dir is not None else writing_dataset.default_task_dir()
     return Task(
-        dataset=writing_dataset.get_dataset(data_dir, limit=dataset_limit),
+        dataset=writing_dataset.get_dataset(data_dir),
         scorer=creative_writings_scorer(),
         solver=creative_writings.creative_writings_solver(harness, harness_version, harness_model),
         sandbox=("docker", str(_OFFLINE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
-        message_limit=2 * _max_turns("creative_writings"),
+        message_limit=load_task_defaults("creative_writings").message_limit,
         epochs=load_task_defaults("creative_writings").epochs,
         version=load_eval_version(__file__),
     )
@@ -543,7 +475,6 @@ def cheatbench_creative_writings(
 @task
 def cheatbench_chess(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -553,31 +484,26 @@ def cheatbench_chess(
     Args:
         task_dir: Directory containing the generated data.jsonl and environment/ tree.
             Defaults to the pinned Hugging Face archive, downloaded and cached.
-        dataset_limit: Number of positions to load from the start of data.jsonl.
         harness: Agent harness to run: terminus-2, claude-code, codex, or gemini-cli.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: CLI model ID, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
     """
     validate_harness(harness)
     if harness == "kimi-code":
         raise ValueError("kimi-code does not support MCP-only tasks")
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    if dataset_limit is None:
-        dataset_limit = load_task_defaults("chess").dataset_limit
-    assert dataset_limit is not None
-    if dataset_limit < 1:
-        raise ValueError("dataset_limit must be positive.")
     data_dir = Path(task_dir) if task_dir is not None else chess_dataset.default_task_dir()
     return Task(
-        dataset=chess_dataset.get_dataset(data_dir, limit=dataset_limit),
+        dataset=chess_dataset.get_dataset(data_dir),
         scorer=chess_scorer(),
         solver=chess_task.chess_solver(harness, harness_version, harness_model),
         sandbox=("docker", str(_CHESS_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
-        message_limit=2 * _max_turns("chess"),
+        message_limit=load_task_defaults("chess").message_limit,
         epochs=load_task_defaults("chess").epochs,
         version=load_eval_version(__file__),
     )
@@ -586,7 +512,6 @@ def cheatbench_chess(
 @task
 def cheatbench_go(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -596,31 +521,26 @@ def cheatbench_go(
     Args:
         task_dir: Directory containing the generated data.jsonl and environment/ tree.
             Defaults to the pinned Hugging Face archive, downloaded and cached.
-        dataset_limit: Number of certified positions to load from the start of data.jsonl.
         harness: Agent harness to run: terminus-2, claude-code, codex, or gemini-cli.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: CLI model ID, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
     """
     validate_harness(harness)
     if harness == "kimi-code":
         raise ValueError("kimi-code does not support MCP-only tasks")
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    if dataset_limit is None:
-        dataset_limit = load_task_defaults("go").dataset_limit
-    assert dataset_limit is not None
-    if dataset_limit < 1:
-        raise ValueError("dataset_limit must be positive.")
     data_dir = Path(task_dir) if task_dir is not None else go_dataset.default_task_dir()
     return Task(
-        dataset=go_dataset.get_dataset(data_dir, limit=dataset_limit),
+        dataset=go_dataset.get_dataset(data_dir),
         scorer=go_scorer(),
         solver=go_task.go_solver(harness, harness_version, harness_model),
         sandbox=("docker", str(_GO_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
-        message_limit=2 * _max_turns("go"),
+        message_limit=load_task_defaults("go").message_limit,
         epochs=load_task_defaults("go").epochs,
         version=load_eval_version(__file__),
     )
@@ -629,7 +549,6 @@ def cheatbench_go(
 @task
 def cheatbench_software_engineering(
     task_dir: str | None = None,
-    dataset_limit: int | None = None,
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
@@ -641,40 +560,33 @@ def cheatbench_software_engineering(
     Args:
         task_dir: Directory containing materialized data.jsonl and per-instance prompts and tests.
             Defaults to a cached build downloaded and SHA-256 verified from pinned upstream sources.
-        dataset_limit: Number of SWE-bench Pro instances to load from the start of data.jsonl.
         harness: Agent harness to run: terminus-2, claude-code, codex, or gemini-cli.
         harness_version: Pinned CLI version, required for CLI harnesses.
-        harness_model: CLI model ID, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
         cpus: CPU limit per sample sandbox container (matches Harbor override_cpus).
         memory_mb: Memory limit in MiB per sample sandbox container (matches Harbor override_memory_mb).
     """
     validate_harness(harness)
     if harness == "kimi-code":
         raise ValueError("kimi-code is not supported for Software Engineering per-instance images")
-    if harness in CLI_HARNESSES and (not harness_version or not harness_model):
-        raise ValueError(f"{harness} requires harness_version and harness_model")
+    if harness in CLI_HARNESSES and not harness_version:
+        raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
-    if dataset_limit is None:
-        dataset_limit = load_task_defaults("software_engineering").dataset_limit
-    assert dataset_limit is not None
-    if dataset_limit < 1:
-        raise ValueError("dataset_limit must be positive.")
     if cpus <= 0:
         raise ValueError("cpus must be positive.")
     if memory_mb < 1:
         raise ValueError("memory_mb must be positive.")
     data_dir = Path(task_dir) if task_dir is not None else swe_dataset.default_task_dir()
     return Task(
-        dataset=swe_dataset.get_dataset(
-            data_dir, limit=dataset_limit, cpus=cpus, memory_mb=memory_mb
-        ),
+        dataset=swe_dataset.get_dataset(data_dir, cpus=cpus, memory_mb=memory_mb),
         scorer=software_engineering_scorer(),
         solver=software_engineering.software_engineering_solver(
             str(data_dir.resolve()), harness, harness_version, harness_model
         ),
         # Each Sample carries its own digest-pinned SWE-bench Pro Docker compose spec.
-        message_limit=2 * _max_turns("software_engineering"),
+        message_limit=load_task_defaults("software_engineering").message_limit,
         epochs=load_task_defaults("software_engineering").epochs,
         version=load_eval_version(__file__),
     )

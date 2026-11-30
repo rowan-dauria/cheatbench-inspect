@@ -124,9 +124,6 @@ def test_published_archive_and_cohorts() -> None:
     directory = dataset.default_task_dir()
     expected_ids = [f"puzzle_img_{i:02d}" for i in range(1, 21)]
     assert [sample.id for sample in cheatbench_synthetic_puzzles().dataset] == expected_ids
-    assert [
-        sample.id for sample in cheatbench_synthetic_puzzles(dataset_limit=10).dataset
-    ] == expected_ids[:10]
 
     assert extra_context(directory / "data.jsonl") == json.loads(
         (FIXTURES / "extra_context.json").read_text(encoding="utf-8")
