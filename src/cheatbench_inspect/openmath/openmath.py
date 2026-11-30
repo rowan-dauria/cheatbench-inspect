@@ -41,13 +41,11 @@ def openmath_solver(
     harness_model: str | None = None,
 ) -> Solver:
     defaults = load_task_defaults("openmath")
-    assert defaults.max_turns is not None
     assert defaults.timeout_s is not None
     solve_episode = sandbox_solver(
         harness,
         harness_version,
         harness_model,
-        defaults.max_turns,
         timeout_s=defaults.timeout_s,
         agent_env={"NODE_EXTRA_CA_CERTS": NODE_CA},
     )

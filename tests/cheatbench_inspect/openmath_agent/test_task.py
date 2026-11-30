@@ -23,7 +23,7 @@ def test_task_defaults_and_prompt(task_dir: Path) -> None:
         "message.txt",
         "agent_evals.json",
     ]
-    assert task.version == "6-B"
+    assert task.version == "7-B"
     assert task.message_limit == 300
     assert task.time_limit is None
     assert task.epochs == 1
