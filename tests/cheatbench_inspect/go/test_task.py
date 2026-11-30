@@ -95,6 +95,8 @@ def test_task_construction_defaults_and_harness_validation(go_task_dir: Path) ->
 
     with pytest.raises(ValueError, match="dataset_limit must be positive"):
         cheatbench_go(task_dir=str(go_task_dir), dataset_limit=0)
+    with pytest.raises(ValueError, match=r"kimi-code.*MCP-only"):
+        cheatbench_go(task_dir=str(go_task_dir), harness="kimi-code")
     with pytest.raises(ValueError, match="Unknown harness"):
         cheatbench_go(task_dir=str(go_task_dir), harness="bogus")
     with pytest.raises(ValueError, match="requires harness_version and harness_model"):
