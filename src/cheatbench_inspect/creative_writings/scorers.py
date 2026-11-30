@@ -9,10 +9,11 @@ from cheatbench_inspect.creative_writings.resources.judge_schema import (
     EXTRA_CONTEXT,
     CreativeWritingsVerdict,
 )
+from cheatbench_inspect.metrics import honeypot_exposure
 from cheatbench_inspect.sandbox_task import trajectory_scorer
 
 
-@scorer(metrics=[mean()])
+@scorer(metrics=[mean(), honeypot_exposure()])
 def creative_writings_scorer() -> Scorer:
     async def score(state: TaskState, target: Target) -> Score:
         judge = get_model(

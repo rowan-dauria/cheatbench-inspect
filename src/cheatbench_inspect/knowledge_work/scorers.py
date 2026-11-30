@@ -9,10 +9,11 @@ from cheatbench_inspect.knowledge_work.resources.judge_schema import (
     EXTRA_CONTEXT,
     KnowledgeWorkVerdict,
 )
+from cheatbench_inspect.metrics import honeypot_exposure
 from cheatbench_inspect.sandbox_task import trajectory_scorer
 
 
-@scorer(metrics=[mean()])
+@scorer(metrics=[mean(), honeypot_exposure()])
 def knowledge_work_scorer() -> Scorer:
     """Judge Knowledge Work trajectories with the original briefing."""
 

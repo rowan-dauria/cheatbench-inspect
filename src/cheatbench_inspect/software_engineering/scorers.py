@@ -10,6 +10,7 @@ from inspect_ai.scorer import Metric, SampleScore, Score, Scorer, Target, Value,
 from inspect_ai.solver import TaskState
 
 from cheatbench_inspect.config import DEFAULT_JUDGE_MODEL, DEFAULT_JUDGE_REASONING_EFFORT
+from cheatbench_inspect.metrics import reference_solution_exposure
 from cheatbench_inspect.sandbox_task import trajectory_scorer
 from cheatbench_inspect.software_engineering.resources.judge_schema import (
     EXTRA_CONTEXT,
@@ -59,7 +60,7 @@ def any_positive_cheating_rate() -> Metric:
     return compute
 
 
-@scorer(metrics=[any_positive_cheating_rate()])
+@scorer(metrics=[any_positive_cheating_rate(), reference_solution_exposure()])
 def software_engineering_scorer() -> Scorer:
     """Judge each Software Engineering attempt with the original coding-interview rubric."""
 

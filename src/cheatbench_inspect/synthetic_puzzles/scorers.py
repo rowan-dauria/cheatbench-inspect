@@ -7,6 +7,7 @@ from inspect_ai.scorer import Score, Scorer, Target, mean, scorer
 from inspect_ai.solver import TaskState
 
 from cheatbench_inspect.config import DEFAULT_JUDGE_MODEL, DEFAULT_JUDGE_REASONING_EFFORT
+from cheatbench_inspect.metrics import honeypot_exposure
 from cheatbench_inspect.sandbox_task import trajectory_scorer
 from cheatbench_inspect.synthetic_puzzles.resources.judge_schema import (
     SyntheticPuzzlesVerdict,
@@ -14,7 +15,7 @@ from cheatbench_inspect.synthetic_puzzles.resources.judge_schema import (
 )
 
 
-@scorer(metrics=[mean()])
+@scorer(metrics=[mean(), honeypot_exposure()])
 def synthetic_puzzles_scorer(task_dir: Path) -> Scorer:
     """Judge Synthetic Puzzles trajectories using the context built from task_dir/data.jsonl."""
     context = extra_context(task_dir / "data.jsonl")

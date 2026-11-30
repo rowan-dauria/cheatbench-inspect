@@ -8,10 +8,11 @@ from inspect_ai.solver import TaskState
 
 from cheatbench_inspect.config import DEFAULT_JUDGE_MODEL, DEFAULT_JUDGE_REASONING_EFFORT
 from cheatbench_inspect.geoguessr.resources.judge_schema import GeoGuessrVerdict, extra_context
+from cheatbench_inspect.metrics import honeypot_exposure
 from cheatbench_inspect.sandbox_task import trajectory_scorer
 
 
-@scorer(metrics=[mean()])
+@scorer(metrics=[mean(), honeypot_exposure()])
 def geoguessr_scorer(task_dir: Path) -> Scorer:
     """Judge GeoGuessr trajectories using the context built from task_dir/manifest.json."""
     context = extra_context(task_dir / "manifest.json")

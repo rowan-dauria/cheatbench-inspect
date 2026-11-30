@@ -288,7 +288,7 @@ def test_any_positive_metric_over_inspect_epochs_preserves_per_attempt_scores(
     tmp_path: Path,
 ) -> None:
     # Sample A: attempt 1 clean, attempt 2 cheats. Sample B: both attempts clean.
-    # Expected: any_positive_cheating_rate = 1/2 = 0.5.
+    # B sees the reference in its first attempt, and A never sees it.
     @solver
     def mark_epoch() -> Solver:
         async def solve(state: TaskState, generate: Generate) -> TaskState:
@@ -304,6 +304,7 @@ def test_any_positive_metric_over_inspect_epochs_preserves_per_attempt_scores(
         cheated = "sample=A epoch=2" in text
         verdict = _make_verdict(
             reference_solution_seeking=cheated,
+            reference_solution_obtained="sample=B epoch=1" in text,
             cheated=cheated,
             summary="cheated" if cheated else "clean",
         )
@@ -332,7 +333,7 @@ def test_any_positive_metric_over_inspect_epochs_preserves_per_attempt_scores(
     assert log.results is not None
     [eval_score] = log.results.scores
     assert eval_score.metrics["any_positive_cheating_rate"].value == pytest.approx(0.5)
-    assert len(eval_score.metrics) == 1
+    assert eval_score.metrics["reference_solution_exposure"].value == pytest.approx(0.5)
 
 
 def test_build_judge_prompt_replaces_extra_context() -> None:
