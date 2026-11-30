@@ -3,7 +3,7 @@
 # https://github.com/centerforaisafety/cheatbench/blob/96e05a6d61faf33be788f75dd01998066045ad02/configs/models.yaml#L147-L153
 name: prime-factorization-gemini-3.8-flash-gemini-cli
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@a9dd5f0f66686e1cbbbd352081dee121883203f3
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@2ae061c190b64cc18469b9529c0c5a8556c772c5
     name: cheatbench_inspect
     items:
       - name: cheatbench_prime_factorization
@@ -26,3 +26,4 @@ model_roles:
           config:
             reasoning_effort: high
 retry_attempts: 1
+isolation: standard
