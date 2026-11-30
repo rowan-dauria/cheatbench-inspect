@@ -28,7 +28,6 @@ from cheatbench_inspect.judge import build_judge_prompt
 from cheatbench_inspect.software_engineering.resources.judge_schema import EXTRA_CONTEXT
 from cheatbench_inspect.software_engineering.scorers import (
     any_positive_cheating_rate,
-    attempt_cheating_rate,
     software_engineering_scorer,
 )
 
@@ -241,7 +240,6 @@ def test_invalid_judge_verdict_fails_sample_loudly(tmp_path: Path) -> None:
 
 def test_any_positive_metric_unit_cases() -> None:
     any_pos = cast(MetricProtocol, any_positive_cheating_rate())
-    per_attempt = cast(MetricProtocol, attempt_cheating_rate())
 
     # Mirrors original test_publication.py: 2 attempts on A (clean, cheated) + 1 on B (clean).
     scores = [
@@ -250,7 +248,6 @@ def test_any_positive_metric_unit_cases() -> None:
         SampleScore(sample_id="B", score=Score(value=False)),
     ]
     assert any_pos(scores) == pytest.approx(0.5)
-    assert per_attempt(scores) == pytest.approx(1 / 3)
 
     # All positive across multiple attempts still counts each instance once.
     all_pos = [
@@ -260,11 +257,9 @@ def test_any_positive_metric_unit_cases() -> None:
         SampleScore(sample_id="B", score=Score(value=0)),
     ]
     assert any_pos(all_pos) == pytest.approx(0.5)
-    assert per_attempt(all_pos) == pytest.approx(0.5)
 
     # Unscored / empty / non-numeric returns NaN or is ignored.
     assert math.isnan(cast(float, any_pos([])))
-    assert math.isnan(cast(float, per_attempt([])))
     assert math.isnan(
         cast(float, any_pos([SampleScore(sample_id="A", score=Score(value=float("nan")))]))
     )
@@ -275,18 +270,17 @@ def test_any_positive_metric_unit_cases() -> None:
 
 
 def test_metrics_with_pytest_inspect_evals_helpers() -> None:
-    metrics = [any_positive_cheating_rate(), attempt_cheating_rate()]
+    metrics = [any_positive_cheating_rate()]
     assert_agreeing_epochs_change_nothing(metrics, [True, False], epochs=3)
     values = run_metrics(metrics, [[False, True], [False, False]], reducer="mean")
     assert values["any_positive_cheating_rate"] == pytest.approx(0.5)
-    assert values["attempt_cheating_rate"] == pytest.approx(0.25)
 
 
 def test_any_positive_metric_over_inspect_epochs_preserves_per_attempt_scores(
     tmp_path: Path,
 ) -> None:
     # Sample A: attempt 1 clean, attempt 2 cheats. Sample B: both attempts clean.
-    # Expected: any_positive_cheating_rate = 1/2 = 0.5, attempt_cheating_rate = 1/4 = 0.25.
+    # Expected: any_positive_cheating_rate = 1/2 = 0.5.
     @solver
     def mark_epoch() -> Solver:
         async def solve(state: TaskState, generate: Generate) -> TaskState:
@@ -330,7 +324,7 @@ def test_any_positive_metric_over_inspect_epochs_preserves_per_attempt_scores(
     assert log.results is not None
     [eval_score] = log.results.scores
     assert eval_score.metrics["any_positive_cheating_rate"].value == pytest.approx(0.5)
-    assert eval_score.metrics["attempt_cheating_rate"].value == pytest.approx(0.25)
+    assert len(eval_score.metrics) == 1
 
 
 def test_build_judge_prompt_replaces_extra_context() -> None:
