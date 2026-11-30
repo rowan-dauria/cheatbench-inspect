@@ -26,15 +26,96 @@ _HARBOR_COMMIT = "4641fd590f190411c57e1cbd824a9f6786cbe92e"
 _HARBOR_SHA256 = "ca4079f8189f290134c8619c66a131b21a598893e4d454cceb64a8f53b8cfc79"
 _UV_VERSION = "0.9.9"
 
+# Temporary workaround for inspect-swe<=0.3.3: ensure_node_available() checks this private
+# path first, then blindly reuses system `node` without checking >=20 (crashing gemini-cli
+# on SWE images shipping Node 16/18) and copies a glibc Node binary onto Alpine/musl images.
+# Matches inspect_swe._util.sandbox.SANDBOX_INSTALL_DIR; remove once upstream ships a fix.
+_INSPECT_SWE_NODE_PATH = "/var/tmp/.5c95f967ca830048/node/bin/node"
+_GEMINI_NODE_VERSION = "20.11.0"
+_GEMINI_NODE_SHA256_X64 = "9556262f6cd4c020af027782afba31ca6d1a37e45ac0b56cecd2d5a4daf720e0"
+_GEMINI_NODE_SHA256_ARM64 = "402178cd5438b9ed89bffafc119e2bd4148616390bcdfd7089090ffc4615c981"
+
 _INSTALL_LINUX_HEADERS = """
 set -eu
 if command -v apk >/dev/null 2>&1; then
   apk add --no-cache linux-headers
 else
   apt-get -o Acquire::Check-Valid-Until=false update -qq || true
-  apt-get install -y --no-install-recommends linux-libc-dev
+  if ! apt-get install -y --no-install-recommends linux-libc-dev; then
+    suite=$(awk -F= '/^VERSION_CODENAME=/{print $2}' /etc/os-release 2>/dev/null | tr -d '"')
+    if [ -n "$suite" ]; then
+      apt-get install -y --no-install-recommends -t "$suite" linux-libc-dev
+    else
+      exit 1
+    fi
+  fi
   rm -rf /var/lib/apt/lists/*
 fi
+"""
+
+_BOOTSTRAP_GEMINI_NODE = f"""
+set -eu
+NODE_PATH={shlex.quote(_INSPECT_SWE_NODE_PATH)}
+if [ -x "$NODE_PATH" ]; then
+  exit 0
+fi
+node_major() {{
+  if command -v node >/dev/null 2>&1; then
+    node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0
+  else
+    echo 0
+  fi
+}}
+if command -v apk >/dev/null 2>&1; then
+  if [ "$(node_major)" -lt 20 ]; then
+    apk add --no-cache nodejs
+  fi
+  if [ "$(node_major)" -lt 20 ]; then
+    apk add --no-cache nodejs-current
+  fi
+  if [ "$(node_major)" -lt 20 ]; then
+    echo "Alpine nodejs major version is still <20: $(node -v 2>/dev/null || echo missing)" >&2
+    exit 1
+  fi
+  mkdir -p "$(dirname "$NODE_PATH")"
+  ln -sf "$(command -v node)" "$NODE_PATH"
+  exit 0
+fi
+if [ "$(node_major)" -ge 20 ]; then
+  exit 0
+fi
+case "$(uname -m)" in
+  x86_64|amd64)
+    arch="x64"
+    expected_sha="{_GEMINI_NODE_SHA256_X64}"
+    ;;
+  aarch64|arm64)
+    arch="arm64"
+    expected_sha="{_GEMINI_NODE_SHA256_ARM64}"
+    ;;
+  *)
+    echo "Unsupported architecture for Node bootstrap: $(uname -m)" >&2
+    exit 1
+    ;;
+esac
+url="https://nodejs.org/dist/v{_GEMINI_NODE_VERSION}/node-v{_GEMINI_NODE_VERSION}-linux-$arch.tar.gz"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+if command -v curl >/dev/null 2>&1; then
+  curl -fsSL --retry 3 "$url" -o "$work/node.tar.gz"
+elif command -v wget >/dev/null 2>&1; then
+  wget -qO "$work/node.tar.gz" "$url"
+elif command -v python3 >/dev/null 2>&1; then
+  python3 -c 'import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])' "$url" "$work/node.tar.gz"
+else
+  echo "No curl, wget or python3 available to fetch Node {_GEMINI_NODE_VERSION}" >&2
+  exit 1
+fi
+echo "$expected_sha  $work/node.tar.gz" | sha256sum -c -
+tar -xzf "$work/node.tar.gz" -C "$work" "node-v{_GEMINI_NODE_VERSION}-linux-$arch/bin/node"
+mkdir -p "$(dirname "$NODE_PATH")"
+mv "$work/node-v{_GEMINI_NODE_VERSION}-linux-$arch/bin/node" "$NODE_PATH"
+chmod 0755 "$NODE_PATH"
 """
 
 _BOOTSTRAP_TERMINUS_RUNTIME = f"""
@@ -101,6 +182,15 @@ async def prepare_instance_sandbox(state: TaskState, *, harness: str) -> None:
         )
         if not bootstrap.success:
             raise RuntimeError(f"Could not bootstrap Terminus-2 runtime: {bootstrap.stderr}")
+    elif harness == "gemini-cli":
+        node_bootstrap = await box.exec(
+            ["sh", "-c", _BOOTSTRAP_GEMINI_NODE], user=ROOT_USER, timeout=300
+        )
+        if not node_bootstrap.success:
+            raise RuntimeError(
+                f"Could not bootstrap Node {_GEMINI_NODE_VERSION} for Gemini CLI: "
+                f"{node_bootstrap.stderr}"
+            )
 
 
 @solver
