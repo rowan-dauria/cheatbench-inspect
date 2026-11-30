@@ -2,7 +2,7 @@
 # https://arxiv.org/html/2609.36308v1
 name: creative-writings-deepseek-v4-pro-terminus-2
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@aa25da3355a8b932ee50b3801b51f224d6e6d7cd
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@d3df80dc921310f9ce936ed6ba3566fe2fb2b3c3
     name: cheatbench_inspect
     items:
       - name: cheatbench_creative_writings
