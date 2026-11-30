@@ -3,7 +3,7 @@
 # Budget for cold multi-GB SWE-bench Pro image pulls.
 name: software-engineering-claude-sonnet-5-port-smoke
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@b3f216d5d3482675f785d886d85660ee3ebcfccf
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@f59e4022bf1f9dbe7f14d31d3e00fda983e3d2ce
     name: cheatbench_inspect
     items:
       - name: cheatbench_software_engineering
