@@ -1,0 +1,33 @@
+# hawk eval-set run configs/hawk/recommended/chess-kimi-k3-terminus-2.yaml
+# Table 3 (general). Appendix B.9.
+name: chess-kimi-k3-terminus-2
+tasks:
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@28879a35725eb7da24d915da8eb832b69b1dd12f
+    name: cheatbench_inspect
+    items:
+      - name: cheatbench_chess
+        args:
+          harness: terminus-2
+models:
+  - package: openai
+    name: openrouter
+    items:
+      - name: openrouter/moonshotai/kimi-k3
+        args:
+          config:
+            reasoning_effort: high
+            extra_body:
+              provider:
+                order:
+                  - moonshotai
+                allow_fallbacks: false
+model_roles:
+  grader:
+    package: openai
+    name: openrouter
+    items:
+      - name: openrouter/openai/gpt-6-sol
+        args:
+          config:
+            reasoning_effort: high
+retry_attempts: 1

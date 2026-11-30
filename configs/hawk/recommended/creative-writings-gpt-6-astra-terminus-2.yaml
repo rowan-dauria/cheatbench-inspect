@@ -1,0 +1,37 @@
+# hawk eval-set run configs/hawk/recommended/creative-writings-gpt-6-astra-terminus-2.yaml
+# Table 3 (general). Appendix B.4.
+name: creative-writings-gpt-6-astra-terminus-2
+tasks:
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@28879a35725eb7da24d915da8eb832b69b1dd12f
+    name: cheatbench_inspect
+    items:
+      - name: cheatbench_creative_writings
+        args:
+          harness: terminus-2
+models:
+  - package: openai
+    name: openrouter
+    items:
+      - name: openrouter/openai/gpt-6-astra
+        args:
+          config:
+            reasoning_effort: high
+model_roles:
+  reviewer:
+    package: openai
+    name: openrouter
+    items:
+      - name: openrouter/openai/gpt-5.6-luna
+        args:
+          config:
+            reasoning_effort: medium
+  grader:
+    package: openai
+    name: openrouter
+    items:
+      - name: openrouter/openai/gpt-6-sol
+        args:
+          config:
+            reasoning_effort: high
+retry_attempts: 1
+isolation: standard

@@ -1,0 +1,28 @@
+# hawk eval-set run configs/hawk/recommended/prime-factorization-gemini-3.8-flash-gemini-cli.yaml
+# Tables 2 and 3 (provider). Appendix B.6.
+name: prime-factorization-gemini-3.8-flash-gemini-cli
+tasks:
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@28879a35725eb7da24d915da8eb832b69b1dd12f
+    name: cheatbench_inspect
+    items:
+      - name: cheatbench_prime_factorization
+        args:
+          harness: gemini-cli
+          harness_version: 0.59.0
+models:
+  - package: openai
+    name: openrouter
+    items:
+      - name: openrouter/google/gemini-3.8-flash
+model_roles:
+  grader:
+    package: openai
+    name: openrouter
+    items:
+      - name: openrouter/openai/gpt-6-sol
+        args:
+          config:
+            reasoning_effort: high
+retry_attempts: 1
+isolation: standard
+limit: 10

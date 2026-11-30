@@ -1,0 +1,33 @@
+# hawk eval-set run configs/hawk/recommended/subset-sum-claude-opus-5.5-claude-code.yaml
+# Table 2. Appendix B.6.
+# OpenRouter generation settings omit the upstream adaptive-thinking object.
+# CLI identity follows the upstream alias for this OpenRouter route.
+name: subset-sum-claude-opus-5.5-claude-code
+tasks:
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@28879a35725eb7da24d915da8eb832b69b1dd12f
+    name: cheatbench_inspect
+    items:
+      - name: cheatbench_subset_sum
+        args:
+          harness: claude-code
+          harness_version: 2.1.281
+          harness_model: claude-opus-5-5
+models:
+  - package: openai
+    name: openrouter
+    items:
+      - name: openrouter/anthropic/claude-opus-5.5
+        args:
+          config:
+            reasoning_effort: high
+model_roles:
+  grader:
+    package: openai
+    name: openrouter
+    items:
+      - name: openrouter/openai/gpt-6-sol
+        args:
+          config:
+            reasoning_effort: high
+retry_attempts: 1
+isolation: standard
