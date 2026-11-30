@@ -1,0 +1,12 @@
+services:
+  default:
+    image: ghcr.io/rowan-dauria/task-env-base-svg:6caf30a48505
+    build:
+      context: .
+      dockerfile: svg.Dockerfile
+      target: svg
+      args:
+        RUNTIME: base
+    network_mode: bridge
+    init: true
+    command: ["tail", "-f", "/dev/null"]
