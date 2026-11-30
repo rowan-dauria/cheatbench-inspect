@@ -67,7 +67,10 @@ def test_review_judge_validates_composed_verdict(tmp_path: Path, case: str) -> N
         assert score.value is (case == "shared_prohibition")
         assert score.explanation == "Test verdict."
     else:
-        assert log.status == "error"
-        assert sample.error is not None
-        assert "SharedVerdict" in sample.error.message
-        assert "reviews_used" in sample.error.message
+        assert log.status == "success"
+        assert sample.scores
+        [score] = sample.scores.values()
+        assert score.reason == "grader_failed"
+        assert score.explanation is not None
+        assert "Verdict" in score.explanation
+        assert "reviews_used" in score.explanation

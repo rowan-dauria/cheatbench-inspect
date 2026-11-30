@@ -56,7 +56,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["cheatbench_inspect*"] # examples/ stays out of the wheel
+include = ["cheatbench_inspect*"]
 
 [tool.setuptools.package-data]
 "cheatbench_inspect" = [
@@ -197,4 +197,4 @@ ignore = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"**/{tests,examples}/**" = ["D", "PLR2004"] # tests and examples skip docstring linting
+"**/tests/**" = ["D", "PLR2004"] # tests skip docstring linting

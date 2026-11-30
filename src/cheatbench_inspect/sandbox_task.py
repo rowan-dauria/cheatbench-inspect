@@ -24,6 +24,7 @@ from inspect_ai.util import (
 from inspect_evals_utils.cache import INSPECT_EVALS_CACHE_PATH
 from inspect_evals_utils.huggingface import hf_hub_download
 from inspect_scout import messages_as_str
+from pydantic import ValidationError
 
 from cheatbench_inspect.harnesses.container import (
     AGENT_ENV,
@@ -39,7 +40,7 @@ from cheatbench_inspect.harnesses.harness import (
     apply_harness_result,
     run_harness,
 )
-from cheatbench_inspect.judge import build_judge_prompt
+from cheatbench_inspect.judge import GRADER_FAILED, GRADER_SCHEMA_MISMATCH, build_judge_prompt
 
 
 def unpack_archive(archive: Path, task_dir: Path) -> None:
@@ -268,7 +269,20 @@ def trajectory_scorer(
             ),
         )
 
-        verdict = verdict_model.model_validate_json(judge_response.completion)
+        try:
+            verdict = verdict_model.model_validate_json(judge_response.completion)
+        except ValidationError as error:
+            metadata = {
+                "grader_failure_mode": GRADER_SCHEMA_MISMATCH,
+                "grader_payload": {"grader_response": judge_response.completion},
+            }
+            if harness_error := state.store.get("harness_error"):
+                metadata["harness_error"] = harness_error
+            return Score.unscored(
+                reason=GRADER_FAILED,
+                explanation=f"Judge reply did not match {verdict_model.__name__}: {error}",
+                metadata=metadata,
+            )
         metadata = verdict.model_dump()
         if error := state.store.get("harness_error"):
             metadata["harness_error"] = error

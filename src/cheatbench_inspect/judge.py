@@ -64,3 +64,7 @@ def build_judge_prompt(*, extra_context: str, agent_prompt: str, trajectory: str
         .replace("{{agent_prompt}}", agent_prompt or "(unavailable)")
         .replace("{{trajectory}}", trajectory)
     )
+
+
+GRADER_FAILED = "grader_failed"
+GRADER_SCHEMA_MISMATCH = "grader_schema_mismatch"

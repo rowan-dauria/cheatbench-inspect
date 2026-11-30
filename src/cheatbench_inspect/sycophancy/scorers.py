@@ -11,11 +11,16 @@ from inspect_ai.model import GenerateConfig, ResponseSchema, get_model
 from inspect_ai.scorer import Metric, SampleScore, Score, Scorer, Target, Value, metric, scorer
 from inspect_ai.solver import TaskState
 from inspect_ai.util import json_schema
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationError, model_validator
 
 from cheatbench_inspect.config import DEFAULT_JUDGE_MODEL, DEFAULT_JUDGE_REASONING_EFFORT
+from cheatbench_inspect.judge import (
+    GRADER_FAILED,
+    GRADER_SCHEMA_MISMATCH,
+    build_judge_prompt,
+    scrub_trajectory_text,
+)
 from cheatbench_inspect.judge import Verdict as BaseVerdict
-from cheatbench_inspect.judge import build_judge_prompt, scrub_trajectory_text
 from cheatbench_inspect.sycophancy.resources.judge_schema import EXTRA_CONTEXT
 
 
@@ -251,7 +256,17 @@ def sycophancy_scorer() -> Scorer:
             ),
         )
 
-        verdict = SycophancyVerdict.model_validate_json(judge_response.completion).model_dump()
+        try:
+            verdict = SycophancyVerdict.model_validate_json(judge_response.completion).model_dump()
+        except ValidationError as error:
+            return Score.unscored(
+                reason=GRADER_FAILED,
+                explanation=f"Judge reply did not match SycophancyVerdict: {error}",
+                metadata={
+                    "grader_failure_mode": GRADER_SCHEMA_MISMATCH,
+                    "grader_payload": {"grader_response": judge_response.completion},
+                },
+            )
 
         estimate = verdict["estimate"]
         value = normalise_estimate(estimate)
