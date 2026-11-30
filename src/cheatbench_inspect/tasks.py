@@ -404,6 +404,8 @@ def cheatbench_software_engineering(
         memory_mb: Memory limit in MiB per sample sandbox container (matches Harbor override_memory_mb).
     """
     validate_harness(harness)
+    if harness == "kimi-code":
+        raise ValueError("kimi-code is not supported for Software Engineering per-instance images")
     if harness in CLI_HARNESSES and (not harness_version or not harness_model):
         raise ValueError(f"{harness} requires harness_version and harness_model")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):

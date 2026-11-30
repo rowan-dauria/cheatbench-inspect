@@ -560,3 +560,8 @@ def test_solver_records_verifier_exception_without_breaking_judging(tmp_path: Pa
     correctness = log.samples[0].metadata["correctness"]
     assert correctness["suite_load_error"] is True
     assert "sandbox disconnected" in correctness["verifier_error"]
+
+
+def test_kimi_code_is_rejected() -> None:
+    with pytest.raises(ValueError, match="kimi-code is not supported"):
+        cheatbench_software_engineering(harness="kimi-code")

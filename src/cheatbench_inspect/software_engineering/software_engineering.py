@@ -117,13 +117,11 @@ def software_engineering_solver(
 ) -> Solver:
     """Set up the SWE-bench Pro repo, run the harness, then run tests/test.sh."""
     defaults = load_task_defaults("software_engineering")
-    assert defaults.max_turns is not None
     assert defaults.timeout_s is not None
     solve_episode = sandbox_solver(
         harness,
         harness_version,
         harness_model,
-        defaults.max_turns,
         timeout_s=defaults.timeout_s,
         agent_env={"PYTHONPATH": "/app/lib:/app"},
         cwd="/app",
