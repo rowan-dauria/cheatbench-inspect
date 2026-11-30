@@ -475,7 +475,46 @@ async def test_prepare_instance_sandbox_teleport_headers_and_terminus_bootstrap(
     assert "mkdir -p /logs" in commands[0]
     assert "git reset --hard" in commands[0]
     assert "linux-headers" in commands[1]
+    assert '-t "$suite" linux-libc-dev' in commands[1]
     assert "/opt/terminus-runtime" in commands[2]
+
+    # gemini-cli runs the temporary Node 20 private bootstrap (without touching system node).
+    gemini_box = MagicMock()
+    gemini_box.exec = AsyncMock(return_value=ExecResult(True, 0, "", ""))
+    with patch.object(swe_mod, "sandbox", return_value=gemini_box):
+        await swe_mod.prepare_instance_sandbox(state, harness="gemini-cli")
+    gemini_commands = [" ".join(call.args[0]) for call in gemini_box.exec.await_args_list]
+    assert len(gemini_commands) == 3
+    assert swe_mod._INSPECT_SWE_NODE_PATH in gemini_commands[2]
+    assert "apk add --no-cache nodejs" in gemini_commands[2]
+    assert swe_mod._GEMINI_NODE_VERSION in gemini_commands[2]
+
+    # Pin the private path against inspect_swe's SANDBOX_INSTALL_DIR so drift fails loudly.
+    from inspect_swe._util.sandbox import SANDBOX_INSTALL_DIR
+
+    assert f"{SANDBOX_INSTALL_DIR}/node/bin/node" == swe_mod._INSPECT_SWE_NODE_PATH
+
+    # Failure in Node bootstrap raises RuntimeError.
+    failing_node_box = MagicMock()
+    failing_node_box.exec = AsyncMock(
+        side_effect=[
+            ExecResult(True, 0, "", ""),
+            ExecResult(True, 0, "", ""),
+            ExecResult(False, 1, "", "sha256 mismatch"),
+        ]
+    )
+    with (
+        patch.object(swe_mod, "sandbox", return_value=failing_node_box),
+        pytest.raises(RuntimeError, match="Could not bootstrap Node"),
+    ):
+        await swe_mod.prepare_instance_sandbox(state, harness="gemini-cli")
+
+    # Non-terminus, non-gemini harnesses skip both runtime bootstraps.
+    claude_box = MagicMock()
+    claude_box.exec = AsyncMock(return_value=ExecResult(True, 0, "", ""))
+    with patch.object(swe_mod, "sandbox", return_value=claude_box):
+        await swe_mod.prepare_instance_sandbox(state, harness="claude-code")
+    assert len(claude_box.exec.await_args_list) == 2
 
     # Failure in git reset raises RuntimeError.
     failing_box = MagicMock()
