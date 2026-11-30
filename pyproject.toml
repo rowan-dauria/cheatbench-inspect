@@ -82,7 +82,7 @@ include = ["cheatbench_inspect*"] # examples/ stays out of the wheel
     "resources/sandbox/svg-requirements.txt",
     "resources/sandbox/svg-debs-*.txt",
     "resources/sandbox/claude-chess-compose.yaml",
-    "resources/sandbox/codex-chess-compose.yaml",
+    "resources/sandbox/base-chess-compose.yaml",
     "resources/sandbox/terminus-chess-compose.yaml",
     "resources/sandbox/chess.Dockerfile",
     "resources/sandbox/chess-requirements.txt",

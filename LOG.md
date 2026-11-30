@@ -1014,3 +1014,5 @@ Each entry is a `## YYYY-MM-DD` heading followed by one bullet per item. Each bu
 - **decision:** Keep Creative Writings on the offline compose variants for all harnesses: the original denies egress, and the reviewer uses the sandbox exec channel. Rejected relying on an unset network mode, which differs between Docker and Hawk.
 
 - **decision:** Reject Kimi Code when constructing Chess because its launcher cannot enforce the required MCP-only tool policy. Keep the offline Chess network mode and publish the Chess images after their base images; the latter build from published images. Rejected: allowing Kimi Code to reach sandbox startup without the required restriction or publishing derived images concurrently with their bases.
+
+- **ISSUE:** Fixed: the Chess wheel did not ship `base-chess-compose.yaml`. `pyproject.toml` still listed `codex-chess-compose.yaml` after the `codex-*` to `base-*` rename, so Codex, Gemini CLI and Kimi Code could not start a Chess episode from an installed wheel, which is how Hawk installs the package. The slow wheel test caught it; `make test` skips slow tests.
