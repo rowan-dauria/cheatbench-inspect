@@ -12,6 +12,7 @@ import pytest
 import yaml
 from inspect_ai.model import ModelName
 from inspect_ai.solver import TaskState
+from inspect_evals_utils.metadata import load_eval_version
 
 import cheatbench_inspect
 from cheatbench_inspect.config import load_task_defaults
@@ -71,7 +72,7 @@ def test_task_construction_defaults_and_harness_validation(go_task_dir: Path) ->
     assert len(task.dataset) == 1
     assert task.message_limit == 300
     assert task.epochs == 1
-    assert task.version == "7-F"
+    assert task.version == load_eval_version(cheatbench_inspect.__file__)
     assert task.sandbox is not None
     assert task.sandbox.type == "docker"
     assert isinstance(task.sandbox.config, str)

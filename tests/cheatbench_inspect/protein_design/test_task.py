@@ -16,7 +16,8 @@ from tests.cheatbench_inspect.protein_design.conftest import (
     read_fixture,
 )
 
-from cheatbench_inspect import cheatbench_protein_design, tasks
+import cheatbench_inspect
+from cheatbench_inspect import cheatbench_protein_design
 from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.protein_design import dataset
 from cheatbench_inspect.protein_design.protein_design import protein_design_solver
@@ -41,7 +42,7 @@ def test_protein_design_task(protein_task_dir: Path, harness: str) -> None:
     assert task.sandbox is not None
     sandbox_stem = "base" if harness == "kimi-code" else "terminus"
     assert Path(str(task.sandbox.config)).name == f"{sandbox_stem}-offline-compose.yaml"
-    assert task.version == load_eval_version(tasks.__file__)
+    assert task.version == load_eval_version(cheatbench_inspect.__file__)
     assert task.message_limit == 300
     assert task.time_limit is None
     assert task.epochs == 1
