@@ -24,7 +24,7 @@ def test_export_and_default_task(tmp_path: Path) -> None:
     ("harness", "sandbox_stem"),
     [
         ("terminus-2", "terminus"),
-        ("claude-code", "claude"),
+        ("claude-code", "base"),
         ("codex", "base"),
         ("gemini-cli", "base"),
         ("kimi-code", "base"),
