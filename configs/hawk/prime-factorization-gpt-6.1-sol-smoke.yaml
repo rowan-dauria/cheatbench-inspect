@@ -4,7 +4,7 @@
 # The GPT-6 Sol judge runs at high effort. Hawk exposes task retries via retry_attempts.
 name: prime-factorization-gpt-6-1-sol-smoke
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@a674bd3873a5b058a8f4714c4b1756380dee3c93
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@2ae061c190b64cc18469b9529c0c5a8556c772c5
     name: cheatbench_inspect
     items:
       - name: cheatbench_prime_factorization

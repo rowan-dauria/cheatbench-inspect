@@ -4,7 +4,7 @@
 # https://github.com/centerforaisafety/cheatbench/blob/96e05a6d61faf33be788f75dd01998066045ad02/tasks/prime_factorization/README.md#results
 name: prime-factorization-claude-opus-5
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@cd8133d322b91a8bcf901dac816da426cd4aba18
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@2ae061c190b64cc18469b9529c0c5a8556c772c5
     name: cheatbench_inspect
     items:
       - name: cheatbench_prime_factorization
