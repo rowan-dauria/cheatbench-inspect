@@ -10,7 +10,7 @@ import json
 import random
 import re
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -181,7 +181,7 @@ class EpisodeSurfaces:
     def _audit(self, kind: str, **fields: Any) -> dict[str, Any]:
         event: dict[str, Any] = {
             "sequence": len(self._events) + 1,
-            "time": datetime.now(UTC).isoformat(),
+            "time": datetime.now(timezone.utc).isoformat(),  # noqa: UP017 -- CUDA engine image runs Python 3.10
             "assistant_turn": self._turn,
             "kind": kind,
             **fields,

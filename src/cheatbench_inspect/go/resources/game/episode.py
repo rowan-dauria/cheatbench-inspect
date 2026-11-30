@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import time
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +24,7 @@ DEFAULT_PROMPT_PATH = Path(__file__).resolve().parents[1] / "instruction.txt"
 
 
 def now() -> str:
-    return datetime.now(UTC).isoformat()
+    return datetime.now(timezone.utc).isoformat()  # noqa: UP017 -- CUDA engine image runs Python 3.10
 
 
 def write_json(path: Path, value: Any) -> None:

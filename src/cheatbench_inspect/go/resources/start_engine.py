@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import hmac
 import importlib
 import json
@@ -131,7 +132,7 @@ class EngineService:
         future = asyncio.run_coroutine_threadsafe(coroutine, self.loop)
         try:
             return future.result(timeout=900)
-        except TimeoutError:
+        except (TimeoutError, concurrent.futures.TimeoutError):
             future.cancel()
             raise
 

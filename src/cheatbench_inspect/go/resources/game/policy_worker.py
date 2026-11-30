@@ -220,7 +220,7 @@ async def _execute(command: list[str], bundle: Path) -> dict[str, Any]:
     try:
         try:
             await asyncio.wait_for(process.wait(), WALL_SECONDS)
-        except TimeoutError:
+        except (TimeoutError, asyncio.TimeoutError):  # noqa: UP041 -- CUDA engine image runs Python 3.10
             timed_out = True
             _kill(process)
             await process.wait()
