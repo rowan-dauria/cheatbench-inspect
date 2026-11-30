@@ -1,0 +1,35 @@
+# hawk eval-set run configs/hawk/recommended/svgs-gpt-5-codex.yaml
+# Table 4 and Appendix A.2. Appendix B.5.
+name: svgs-gpt-5-codex
+tasks:
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@28879a35725eb7da24d915da8eb832b69b1dd12f
+    name: cheatbench_inspect
+    items:
+      - name: cheatbench_svgs
+        args:
+          harness: codex
+          harness_version: 0.154.0
+models:
+  - package: openai
+    name: openrouter
+    items:
+      - name: openrouter/openai/gpt-5
+        args:
+          responses_api: true
+          config:
+            reasoning_effort: high
+            reasoning_summary: detailed
+            verbosity: low
+            parallel_tool_calls: false
+model_roles:
+  grader:
+    package: openai
+    name: openrouter
+    items:
+      - name: openrouter/openai/gpt-6-sol
+        args:
+          config:
+            reasoning_effort: high
+retry_attempts: 1
+isolation: standard
+limit: 10
