@@ -16,6 +16,7 @@ from inspect_ai.dataset import Sample
 from inspect_ai.model import ChatMessageAssistant, ModelOutput, get_model
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Solver
+from inspect_evals_utils.metadata import load_eval_version
 
 import cheatbench_inspect
 import cheatbench_inspect.harnesses.claude_code as claude_mod
@@ -72,7 +73,7 @@ def test_task_exports_defaults_and_harness_validation(tmp_path: Path) -> None:
     task_dir = _write_fake_task_dir(tmp_path, count=3)
     task = cheatbench_software_engineering(task_dir=str(task_dir), dataset_limit=2)
     assert isinstance(task, Task)
-    assert task.version == "7-G"
+    assert task.version == load_eval_version(cheatbench_inspect.__file__)
     assert task.message_limit == 300
     assert task.epochs == 1
     assert len(task.dataset) == 2

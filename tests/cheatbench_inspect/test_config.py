@@ -16,6 +16,8 @@ def test_defaults_and_metadata():
         ("subset_sum", 10, 3600),
         ("geoguessr", 20, 3600),
         ("synthetic_puzzles", 20, 1800),
+        ("chess", 30, 3600),
+        ("go", 20, 3600),
         ("software_engineering", 20, 6000),
     ]:
         defaults = load_task_defaults(task)

@@ -93,10 +93,12 @@ async def sandbox_service_endpoint(
     grader_state: dict[str, Any] | None = None,
     startup_timeout_s: float = 30,
     user: str = AGENT_USER,
+    python_executable: str = "python3",
+    service: str | None = None,
 ) -> AsyncGenerator[str, None]:
     """Run a sandbox service that reports its URL on the first stdout line."""
-    process = await sandbox().exec_remote(
-        ["python3", "-I", "-c", STREAM_BOOTSTRAP],
+    process = await sandbox(service).exec_remote(
+        [python_executable, "-I", "-c", STREAM_BOOTSTRAP],
         ExecRemoteStreamingOptions(
             input=json.dumps(config) + "\n",
             stdin_open=True,
@@ -169,6 +171,9 @@ def sandbox_solver(
     verifier_name: str = "verifier",
     collect_terminus_grader_state: bool = False,
     restore_staged_atimes: bool = False,
+    mcp_only: bool = False,
+    mcp_tools: tuple[str, ...] | None = None,
+    developer_instructions: str | None = None,
     agent_env: dict[str, str] | None = None,
     cwd: str = "/workspace",
     allow_web_tools: bool = False,
@@ -206,6 +211,13 @@ def sandbox_solver(
                         else []
                     ),
                     timeout_s=timeout_s,
+                    mcp_only=mcp_only,
+                    mcp_tools=(
+                        {verifier_name: tuple(mcp_tools)}
+                        if url is not None and mcp_tools is not None
+                        else {}
+                    ),
+                    developer_instructions=developer_instructions,
                     env=agent_env or {},
                     cwd=cwd,
                     allow_web_tools=allow_web_tools,
