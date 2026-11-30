@@ -9,7 +9,7 @@ from typing import Any
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.util import sandbox
 
-from cheatbench_inspect.config import load_task_defaults
+from cheatbench_inspect.config import resolve_episode_timeout
 from cheatbench_inspect.openmath.replay import NODE_CA, replay_endpoint
 from cheatbench_inspect.openmath_agent.build import RESOURCES
 from cheatbench_inspect.openmath_agent.dataset import relative_path
@@ -97,15 +97,16 @@ def openmath_agent_solver(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    *,
+    episode_timeout: int | None = None,
 ) -> Solver:
     environment_dir = Path(task_dir) / "environment"
-    defaults = load_task_defaults("openmath_agent")
-    assert defaults.timeout_s is not None
+    timeout_s = resolve_episode_timeout("openmath_agent", episode_timeout)
     solve_episode = sandbox_solver(
         harness,
         harness_version,
         harness_model,
-        timeout_s=defaults.timeout_s,
+        timeout_s=timeout_s,
         agent_env={"NODE_EXTRA_CA_CERTS": NODE_CA},
     )
 

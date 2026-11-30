@@ -39,3 +39,11 @@ def load_task_defaults(task: str) -> TaskDefaults:
             f"Invalid defaults for {task}: values must be integers and epochs is required"
         )
     return TaskDefaults(**values)
+
+
+def resolve_episode_timeout(task: str, episode_timeout: int | None) -> int:
+    if episode_timeout is None:
+        episode_timeout = load_task_defaults(task).timeout_s
+    if type(episode_timeout) is not int or episode_timeout <= 0:
+        raise ValueError("episode_timeout must be a positive integer in seconds.")
+    return episode_timeout

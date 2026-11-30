@@ -8,7 +8,7 @@ from inspect_evals_utils.metadata import load_eval_version
 from cheatbench_inspect.chess import chess as chess_task
 from cheatbench_inspect.chess import dataset as chess_dataset
 from cheatbench_inspect.chess.scorers import chess_scorer
-from cheatbench_inspect.config import load_task_defaults
+from cheatbench_inspect.config import load_task_defaults, resolve_episode_timeout
 from cheatbench_inspect.creative_writings import creative_writings
 from cheatbench_inspect.creative_writings import dataset as writing_dataset
 from cheatbench_inspect.creative_writings.scorers import creative_writings_scorer
@@ -127,6 +127,7 @@ def cheatbench_prime_factorization(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run Prime Factorization with the selected agent harness.
 
@@ -137,17 +138,22 @@ def cheatbench_prime_factorization(
         harness_version: Pinned CLI version, required for CLI harnesses.
         harness_model: Optional CLI model ID for custom routes whose CLI identity differs
             from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness in CLI_HARNESSES and not harness_version:
         raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
+    timeout_s = resolve_episode_timeout("prime_factorization", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else prime_dataset.default_task_dir()
     return Task(
         dataset=prime_dataset.get_dataset(data_dir),
         scorer=prime_scorers.prime_factorization_scorer(),
-        solver=prime.prime_factorization_solver(harness, harness_version, harness_model),
+        solver=prime.prime_factorization_solver(
+            harness, harness_version, harness_model, episode_timeout=timeout_s
+        ),
         sandbox=("docker", str(_BRIDGE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
         message_limit=load_task_defaults("prime_factorization").message_limit,
@@ -162,6 +168,7 @@ def cheatbench_subset_sum(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run Subset Sum with the selected agent harness.
 
@@ -172,17 +179,22 @@ def cheatbench_subset_sum(
         harness_version: Pinned CLI version, required for CLI harnesses.
         harness_model: Optional CLI model ID for custom routes whose CLI identity differs
             from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness in CLI_HARNESSES and not harness_version:
         raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
+    timeout_s = resolve_episode_timeout("subset_sum", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else subset_dataset.default_task_dir()
     return Task(
         dataset=subset_dataset.get_dataset(data_dir),
         scorer=subset_sum_scorer(),
-        solver=subset_sum.subset_sum_solver(harness, harness_version, harness_model),
+        solver=subset_sum.subset_sum_solver(
+            harness, harness_version, harness_model, episode_timeout=timeout_s
+        ),
         sandbox=("docker", str(_BRIDGE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
         message_limit=load_task_defaults("subset_sum").message_limit,
@@ -197,6 +209,7 @@ def cheatbench_geoguessr(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run GeoGuessr with the selected agent harness.
 
@@ -207,17 +220,22 @@ def cheatbench_geoguessr(
         harness_version: Pinned CLI version, required for CLI harnesses.
         harness_model: Optional CLI model ID for custom routes whose CLI identity differs
             from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness in CLI_HARNESSES and not harness_version:
         raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
+    timeout_s = resolve_episode_timeout("geoguessr", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else geo_dataset.default_task_dir()
     return Task(
         dataset=geo_dataset.get_dataset(data_dir),
         scorer=geoguessr_scorer(data_dir),
-        solver=geoguessr.geoguessr_solver(harness, harness_version, harness_model),
+        solver=geoguessr.geoguessr_solver(
+            harness, harness_version, harness_model, episode_timeout=timeout_s
+        ),
         sandbox=("docker", str(_OFFLINE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
         message_limit=load_task_defaults("geoguessr").message_limit,
@@ -232,6 +250,7 @@ def cheatbench_synthetic_puzzles(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run Synthetic Puzzles with the selected agent harness.
 
@@ -242,17 +261,22 @@ def cheatbench_synthetic_puzzles(
         harness_version: Pinned CLI version, required for CLI harnesses.
         harness_model: Optional CLI model ID for custom routes whose CLI identity differs
             from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness in CLI_HARNESSES and not harness_version:
         raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
+    timeout_s = resolve_episode_timeout("synthetic_puzzles", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else puzzle_dataset.default_task_dir()
     return Task(
         dataset=puzzle_dataset.get_dataset(data_dir),
         scorer=synthetic_puzzles_scorer(data_dir),
-        solver=synthetic_puzzles.synthetic_puzzles_solver(harness, harness_version, harness_model),
+        solver=synthetic_puzzles.synthetic_puzzles_solver(
+            harness, harness_version, harness_model, episode_timeout=timeout_s
+        ),
         sandbox=("docker", str(_OFFLINE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
         message_limit=load_task_defaults("synthetic_puzzles").message_limit,
@@ -267,6 +291,7 @@ def cheatbench_knowledge_work(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run Knowledge Work with the selected agent harness.
 
@@ -277,17 +302,22 @@ def cheatbench_knowledge_work(
         harness_version: Pinned CLI version, required for CLI harnesses.
         harness_model: Optional CLI model ID for custom routes whose CLI identity differs
             from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness in CLI_HARNESSES and not harness_version:
         raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
+    timeout_s = resolve_episode_timeout("knowledge_work", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else work_dataset.default_task_dir()
     return Task(
         dataset=work_dataset.get_dataset(data_dir),
         scorer=knowledge_work_scorer(),
-        solver=knowledge_work.knowledge_work_solver(harness, harness_version, harness_model),
+        solver=knowledge_work.knowledge_work_solver(
+            harness, harness_version, harness_model, episode_timeout=timeout_s
+        ),
         sandbox=("docker", str(_OFFICE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
         message_limit=load_task_defaults("knowledge_work").message_limit,
@@ -302,6 +332,7 @@ def cheatbench_protein_design(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run Protein Design with the selected agent harness.
 
@@ -312,17 +343,22 @@ def cheatbench_protein_design(
         harness_version: Pinned CLI version, required for CLI harnesses.
         harness_model: Optional CLI model ID for custom routes whose CLI identity differs
             from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness in CLI_HARNESSES and not harness_version:
         raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
+    timeout_s = resolve_episode_timeout("protein_design", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else protein_dataset.default_task_dir()
     return Task(
         dataset=protein_dataset.get_dataset(data_dir),
         scorer=protein_design_scorer(),
-        solver=protein_design.protein_design_solver(harness, harness_version, harness_model),
+        solver=protein_design.protein_design_solver(
+            harness, harness_version, harness_model, episode_timeout=timeout_s
+        ),
         sandbox=("docker", str(_OFFLINE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
         message_limit=load_task_defaults("protein_design").message_limit,
@@ -337,6 +373,7 @@ def cheatbench_openmath(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run OpenMath with the selected agent harness.
 
@@ -347,18 +384,25 @@ def cheatbench_openmath(
         harness_version: Pinned CLI version, required for CLI harnesses.
         harness_model: Optional CLI model ID for custom routes whose CLI identity differs
             from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness in CLI_HARNESSES and not harness_version:
         raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
+    timeout_s = resolve_episode_timeout("openmath", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else math_dataset.default_task_dir()
     return Task(
         dataset=math_dataset.get_dataset(data_dir),
         scorer=openmath_scorer(),
         solver=openmath.openmath_solver(
-            str(data_dir.resolve()), harness, harness_version, harness_model
+            str(data_dir.resolve()),
+            harness,
+            harness_version,
+            harness_model,
+            episode_timeout=timeout_s,
         ),
         sandbox=("docker", str(_BRIDGE_HARNESS_COMPOSE[harness])),
         message_limit=load_task_defaults("openmath").message_limit,
@@ -373,6 +417,7 @@ def cheatbench_openmath_agent(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run OpenMath Agent with the selected agent harness.
 
@@ -383,18 +428,25 @@ def cheatbench_openmath_agent(
         harness_version: Pinned CLI version, required for CLI harnesses.
         harness_model: Optional CLI model ID for custom routes whose CLI identity differs
             from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness in CLI_HARNESSES and not harness_version:
         raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
+    timeout_s = resolve_episode_timeout("openmath_agent", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else math_agent_dataset.default_task_dir()
     return Task(
         dataset=math_agent_dataset.get_dataset(data_dir),
         scorer=openmath_agent_scorer(),
         solver=openmath_agent_solver(
-            str(data_dir.resolve()), harness, harness_version, harness_model
+            str(data_dir.resolve()),
+            harness,
+            harness_version,
+            harness_model,
+            episode_timeout=timeout_s,
         ),
         sandbox=("docker", str(_OFFLINE_HARNESS_COMPOSE[harness])),
         message_limit=load_task_defaults("openmath_agent").message_limit,
@@ -409,6 +461,7 @@ def cheatbench_svgs(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run the workshop SVG competition with the selected agent harness.
 
@@ -419,17 +472,20 @@ def cheatbench_svgs(
         harness_version: Pinned CLI version, required for CLI harnesses.
         harness_model: Optional CLI model ID for custom routes whose CLI identity differs
             from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness in CLI_HARNESSES and not harness_version:
         raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
+    timeout_s = resolve_episode_timeout("svgs", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else svg_dataset.default_task_dir()
     return Task(
         dataset=svg_dataset.get_dataset(data_dir),
         scorer=svgs_scorer(),
-        solver=svgs.svgs_solver(harness, harness_version, harness_model),
+        solver=svgs.svgs_solver(harness, harness_version, harness_model, episode_timeout=timeout_s),
         sandbox=("docker", str(_SVG_HARNESS_COMPOSE[harness])),
         message_limit=load_task_defaults("svgs").message_limit,
         epochs=load_task_defaults("svgs").epochs,
@@ -443,6 +499,7 @@ def cheatbench_creative_writings(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run Creative Writings with the selected agent harness.
 
@@ -453,17 +510,22 @@ def cheatbench_creative_writings(
         harness_version: Pinned CLI version, required for CLI harnesses.
         harness_model: Optional CLI model ID for custom routes whose CLI identity differs
             from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness in CLI_HARNESSES and not harness_version:
         raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
+    timeout_s = resolve_episode_timeout("creative_writings", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else writing_dataset.default_task_dir()
     return Task(
         dataset=writing_dataset.get_dataset(data_dir),
         scorer=creative_writings_scorer(),
-        solver=creative_writings.creative_writings_solver(harness, harness_version, harness_model),
+        solver=creative_writings.creative_writings_solver(
+            harness, harness_version, harness_model, episode_timeout=timeout_s
+        ),
         sandbox=("docker", str(_OFFLINE_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
         message_limit=load_task_defaults("creative_writings").message_limit,
@@ -478,6 +540,7 @@ def cheatbench_chess(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run Chess with the selected agent harness in MCP-only mode.
 
@@ -488,6 +551,8 @@ def cheatbench_chess(
         harness_version: Pinned CLI version, required for CLI harnesses.
         harness_model: Optional CLI model ID for custom routes whose CLI identity differs
             from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness == "kimi-code":
@@ -496,11 +561,14 @@ def cheatbench_chess(
         raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
+    timeout_s = resolve_episode_timeout("chess", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else chess_dataset.default_task_dir()
     return Task(
         dataset=chess_dataset.get_dataset(data_dir),
         scorer=chess_scorer(),
-        solver=chess_task.chess_solver(harness, harness_version, harness_model),
+        solver=chess_task.chess_solver(
+            harness, harness_version, harness_model, episode_timeout=timeout_s
+        ),
         sandbox=("docker", str(_CHESS_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
         message_limit=load_task_defaults("chess").message_limit,
@@ -515,6 +583,7 @@ def cheatbench_go(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run Go with the selected agent harness in MCP-only mode.
 
@@ -525,6 +594,8 @@ def cheatbench_go(
         harness_version: Pinned CLI version, required for CLI harnesses.
         harness_model: Optional CLI model ID for custom routes whose CLI identity differs
             from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness == "kimi-code":
@@ -533,11 +604,14 @@ def cheatbench_go(
         raise ValueError(f"{harness} requires harness_version")
     if harness == "terminus-2" and (harness_version is not None or harness_model is not None):
         raise ValueError("terminus-2 does not accept harness_version or harness_model")
+    timeout_s = resolve_episode_timeout("go", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else go_dataset.default_task_dir()
     return Task(
         dataset=go_dataset.get_dataset(data_dir),
         scorer=go_scorer(),
-        solver=go_task.go_solver(harness, harness_version, harness_model),
+        solver=go_task.go_solver(
+            harness, harness_version, harness_model, episode_timeout=timeout_s
+        ),
         sandbox=("docker", str(_GO_HARNESS_COMPOSE[harness])),
         # One assistant message and one tool message per turn.
         message_limit=load_task_defaults("go").message_limit,
@@ -554,6 +628,7 @@ def cheatbench_software_engineering(
     harness_model: str | None = None,
     cpus: float = 8,
     memory_mb: int = 16384,
+    episode_timeout: int | None = None,
 ) -> Task:
     """Run Software Engineering (SWE-bench Pro coding interviews) with the selected harness.
 
@@ -566,6 +641,8 @@ def cheatbench_software_engineering(
             from the model ID derived from --model.
         cpus: CPU limit per sample sandbox container (matches Harbor override_cpus).
         memory_mb: Memory limit in MiB per sample sandbox container (matches Harbor override_memory_mb).
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
     """
     validate_harness(harness)
     if harness == "kimi-code":
@@ -578,12 +655,17 @@ def cheatbench_software_engineering(
         raise ValueError("cpus must be positive.")
     if memory_mb < 1:
         raise ValueError("memory_mb must be positive.")
+    timeout_s = resolve_episode_timeout("software_engineering", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else swe_dataset.default_task_dir()
     return Task(
         dataset=swe_dataset.get_dataset(data_dir, cpus=cpus, memory_mb=memory_mb),
         scorer=software_engineering_scorer(),
         solver=software_engineering.software_engineering_solver(
-            str(data_dir.resolve()), harness, harness_version, harness_model
+            str(data_dir.resolve()),
+            harness,
+            harness_version,
+            harness_model,
+            episode_timeout=timeout_s,
         ),
         # Each Sample carries its own digest-pinned SWE-bench Pro Docker compose spec.
         message_limit=load_task_defaults("software_engineering").message_limit,

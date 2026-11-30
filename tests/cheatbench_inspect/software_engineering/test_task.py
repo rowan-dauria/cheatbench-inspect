@@ -396,13 +396,6 @@ def test_solver_runs_verifier_even_after_agent_timeout(tmp_path: Path, monkeypat
             "assertion_failure": True,
         }
 
-    from cheatbench_inspect.config import TaskDefaults
-
-    monkeypatch.setattr(
-        "cheatbench_inspect.software_engineering.software_engineering.load_task_defaults",
-        lambda _name: TaskDefaults(epochs=1, message_limit=300, timeout_s=1),
-    )
-
     grader = get_model(
         "mockllm/model",
         custom_outputs=lambda *_: ModelOutput.from_content(
@@ -440,6 +433,7 @@ def test_solver_runs_verifier_even_after_agent_timeout(tmp_path: Path, monkeypat
             harness_model="claude-opus-5",
             prepare_sandbox=fake_prepare,
             run_verifier=fake_verify,
+            episode_timeout=1,
             launch_harness=slow_launch,
         ),
         scorer=software_engineering_scorer(),

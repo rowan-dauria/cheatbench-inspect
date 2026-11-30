@@ -10,7 +10,7 @@ from inspect_ai.util import sandbox
 
 from cheatbench_inspect.chess.dataset import RESOURCES
 from cheatbench_inspect.chess.resources.grader import CHESS_TOOL_NAMES, SERVER_NAME
-from cheatbench_inspect.config import load_task_defaults
+from cheatbench_inspect.config import resolve_episode_timeout
 from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
 from cheatbench_inspect.sandbox_task import sandbox_service_endpoint, sandbox_solver
 
@@ -137,11 +137,11 @@ def chess_solver(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    *,
+    episode_timeout: int | None = None,
 ) -> Solver:
     """Start the isolated Stockfish game service, run an MCP-only harness, and capture state."""
-    defaults = load_task_defaults("chess")
-    assert defaults.timeout_s is not None
-    timeout_s = defaults.timeout_s
+    timeout_s = resolve_episode_timeout("chess", episode_timeout)
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         token = token_urlsafe(24)

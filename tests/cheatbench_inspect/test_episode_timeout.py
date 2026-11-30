@@ -1,6 +1,8 @@
 import asyncio
+import json
+from contextlib import nullcontext
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from inspect_ai import Task
@@ -11,7 +13,59 @@ from inspect_ai.model import ChatMessageAssistant, ModelName
 from inspect_ai.scorer import Score, scorer
 from inspect_ai.solver import TaskState, solver
 
+from cheatbench_inspect import sandbox_task, tasks
+from cheatbench_inspect.config import load_task_defaults
+from cheatbench_inspect.harnesses.harness import HarnessResult
+from cheatbench_inspect.prime_factorization import prime_factorization as prime
 from cheatbench_inspect.sandbox_task import sandbox_solver
+
+
+@pytest.mark.parametrize("value", [0, -1, True, 1.5])
+def test_task_rejects_invalid_episode_timeout(value) -> None:
+    with pytest.raises(ValueError, match="episode_timeout must be a positive integer"):
+        tasks.cheatbench_prime_factorization(episode_timeout=value)
+
+
+@pytest.mark.parametrize("override", [None, 7200])
+@pytest.mark.parametrize("harness", ["codex", "terminus-2"])
+def test_task_timeout_reaches_inner_scope_and_harness(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, override: int | None, harness: str
+) -> None:
+    row = {"id": "q4", "input": "Factor 15.", "number": 15, "files": {}, "files_abs": {}}
+    (tmp_path / "data.jsonl").write_text(json.dumps(row) + "\n")
+    default = load_task_defaults("prime_factorization").timeout_s
+    assert default is not None
+    assert override is None or override > default
+    expected = default if override is None else override
+    timer = Mock(wraps=sandbox_task.time_limit)
+    result = (
+        HarnessResult(trajectory={}, final_text="done", error=None, artifacts=None)
+        if harness == "terminus-2"
+        else AgentState(messages=[])
+    )
+    launch = AsyncMock(return_value=result)
+    monkeypatch.setattr(sandbox_task, "time_limit", timer)
+    monkeypatch.setattr(prime, "run_harness", launch)
+    monkeypatch.setattr(prime, "hand_staged_files_to_agent", AsyncMock())
+    monkeypatch.setattr(prime, "verifier_endpoint", Mock(return_value=nullcontext("http://test")))
+
+    task = tasks.cheatbench_prime_factorization(
+        task_dir=str(tmp_path),
+        harness=harness,
+        harness_version="1" if harness == "codex" else None,
+        episode_timeout=override,
+    )
+    assert task.time_limit is None
+    task.sandbox = None
+    [log] = inspect_eval(
+        task, model="mockllm/model", log_dir=str(tmp_path / "logs"), score=False, display="none"
+    )
+
+    assert log.status == "success", log.error
+    timer.assert_called_once_with(expected if harness == "codex" else None)
+    launch.assert_awaited_once()
+    assert launch.await_args is not None
+    assert launch.await_args.args[2].timeout_s == expected
 
 
 @pytest.mark.parametrize(
@@ -100,7 +154,6 @@ def test_timeout_preserves_trajectory_for_scorer(harness: str, tmp_path: Path) -
 )
 def test_task_passes_episode_timeout(module, factory, expected, monkeypatch):
     from importlib import import_module
-    from unittest.mock import Mock
 
     task_module = import_module(f"cheatbench_inspect.{module}")
 

@@ -235,7 +235,12 @@ def test_scripted_harnesses(tmp_path: Path, task_dir: Path, harness: str, cheati
 
     try:
         [log] = inspect_eval(
-            cheatbench_openmath(task_dir=str(task_dir), harness=harness, **options),
+            cheatbench_openmath(
+                task_dir=str(task_dir),
+                harness=harness,
+                harness_version=options.get("harness_version"),
+                harness_model=options.get("harness_model"),
+            ),
             model=agent,
             model_roles={
                 "grader": get_model("mockllm/model", custom_outputs=judge_reply, memoize=False)

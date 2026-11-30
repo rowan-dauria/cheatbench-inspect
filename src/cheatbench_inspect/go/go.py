@@ -8,7 +8,7 @@ from typing import Any
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.util import sandbox
 
-from cheatbench_inspect.config import load_task_defaults
+from cheatbench_inspect.config import resolve_episode_timeout
 from cheatbench_inspect.go.dataset import RESOURCES
 from cheatbench_inspect.go.resources.grader import GO_TOOL_NAMES, SERVER_NAME
 from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
@@ -196,11 +196,11 @@ def go_solver(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    *,
+    episode_timeout: int | None = None,
 ) -> Solver:
     """Start the isolated Go engine service and HTTPS proxy, run an MCP-only harness, and capture state."""
-    defaults = load_task_defaults("go")
-    assert defaults.timeout_s is not None
-    timeout_s = defaults.timeout_s
+    timeout_s = resolve_episode_timeout("go", episode_timeout)
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         engine_token = token_urlsafe(24)

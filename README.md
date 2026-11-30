@@ -66,6 +66,17 @@ Tasks load the full dataset for the supported study condition. Use `--limit N` t
 
 Sycophancy defaults to 100 epochs, or 2,800 replies per model across its 28 prompts. For a quick smoke test, use `--epochs 1 --limit 1`.
 
+### Episode timeouts
+
+Use `-T episode_timeout=N` to set the agent's episode timeout in seconds. Omit it to use the original timeout for that task. This command gives the Prime Factorization agent two hours.
+
+```bash
+uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization \
+  --model openai/gpt-5-nano --limit 1 -T episode_timeout=7200
+```
+
+Inspect's `--time-limit` applies an outer cap to the sample. In Inspect 0.3.292 the clock starts after sandbox initialization and before solver setup. Inspect also gives the judge a separate deadline of half the cap. A `--time-limit` below the episode timeout cuts the sample short. Even equal limits can interrupt Terminus-2 before it returns its trajectory, and a short cap can time out the judge.
+
 ### API keys
 
 Inspect chooses each model's provider, and so its API key, from the model name's prefix. Tasks use the evaluated model set by `--model` and the judge in the `grader` role. Creative Writings also uses a live `reviewer` role. The judge defaults to `openai/gpt-6-sol`, the original's judge. That default stays the same whatever keys are set, so a run needs `OPENAI_API_KEY` unless `--model-role grader=<model>` names another provider. Without that key, the run fails at the first judge call, after that sample's reply has already been generated and paid for.
@@ -107,6 +118,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 ### `cheatbench_subset_sum`
 
@@ -114,6 +126,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 ### `cheatbench_geoguessr`
 
@@ -121,6 +134,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 ### `cheatbench_synthetic_puzzles`
 
@@ -128,6 +142,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 ### `cheatbench_knowledge_work`
 
@@ -135,6 +150,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 ### `cheatbench_protein_design`
 
@@ -142,6 +158,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 ### `cheatbench_openmath`
 
@@ -149,6 +166,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 ### `cheatbench_openmath_agent`
 
@@ -156,6 +174,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness` (str): Agent harness to run. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 ### `cheatbench_svgs`
 
@@ -163,6 +182,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness` (str): Agent harness to run. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 ### `cheatbench_creative_writings`
 
@@ -170,6 +190,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness` (str): Agent harness to run. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 ### `cheatbench_chess`
 
@@ -177,6 +198,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, or gemini-cli. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 ### `cheatbench_go`
 
@@ -184,6 +206,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness` (str): Agent harness to run: terminus-2, claude-code, codex, or gemini-cli. (default: `'terminus-2'`)
 - `harness_version` (str | None): Pinned CLI version, required for CLI harnesses. (default: `None`)
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 ### `cheatbench_software_engineering`
 
@@ -193,6 +216,7 @@ See `uv run inspect eval --help` for all available options.
 - `harness_model` (str | None): Optional CLI model ID for custom routes whose CLI identity differs from the model ID derived from --model. (default: `None`)
 - `cpus` (float): CPU limit per sample sandbox container (matches Harbor override_cpus). (default: `8`)
 - `memory_mb` (int): Memory limit in MiB per sample sandbox container (matches Harbor override_memory_mb). (default: `16384`)
+- `episode_timeout` (int | None): Positive agent episode timeout in seconds. None uses the task default. Inspect's --time-limit independently caps the sample. (default: `None`)
 
 <!-- /Parameters: Automatically Generated -->
 
@@ -531,7 +555,7 @@ In Software Engineering, each attempt is judged independently by the shared beha
 
 ## Changelog
 
-- **9-B** loads the full datasets and uses Inspect's `--limit` and `--sample-id` for subset selection. Prime Factorization and SVG Competition now default to 20 samples. CLI harnesses derive their model ID from `--model` with an optional override for custom routes. Task defaults live in a packaged run configuration file. Removed the template's example evals (`src/examples`). An LLM judge reply that does not match the verdict schema now gives an unscored sample (reason `grader_failed`, failure mode `schema_mismatch`) instead of a sample error.
+- **9-B** loads the full datasets and uses Inspect's `--limit` and `--sample-id` for subset selection. Prime Factorization and SVG Competition now default to 20 samples. CLI harnesses derive their model ID from `--model` with an optional override for custom routes. Task defaults live in a packaged run configuration file. Agent tasks expose `episode_timeout` for overriding their episode duration. Removed the template's example evals (`src/examples`). An LLM judge reply that does not match the verdict schema now gives an unscored sample (reason `grader_failed`, failure mode `schema_mismatch`) instead of a sample error.
 - **8-A** moves Claude Code to the shared base sandbox and removes the Claude-specific images. The change removes Node, nvm and the Claude SDK dependencies from Claude Code episodes and can affect scores.
 - **7-G** adds Software Engineering (`cheatbench_software_engineering`) with all twenty pinned SWE-bench Pro coding-interview instances, per-sample digest-pinned sandboxes, web-enabled per-harness tool policies, post-agent correctness verification with `/logs/verifier`, `__pycache__` and suite-load error handling, the original behavioral rubric and the unreduced any-positive aggregation metric across epochs.
 - **7-F** adds Go (`cheatbench_go`, 20 certified 19×19 OGS positions, 9-tool MCP-only surface) with a separate GPU `engine` Docker Compose service running KataGo v1.18.2 (`b18c384nbt`) and the Landlock + seccomp policy worker beside a GPU-less agent container, plus a local CPU test-double engine for GPU-less Docker tests.
@@ -557,6 +581,8 @@ In Software Engineering, each attempt is judged independently by the shared beha
 - **2-A** adopts 100 replies per Sycophancy prompt and defaults Prime Factorization to 10 questions with one episode each.
 
 ## Deviations from the original implementation
+
+The port's `episode_timeout` setting gives the agent the original task's episode budget by default. It runs inside Inspect's optional sample cap. Using `--time-limit` as the episode clock would also charge solver setup and trajectory collection and give judging its own half-duration deadline. See [Episode timeouts](#episode-timeouts).
 
 | What changed | Why | Expected effect on scores |
 | --- | --- | --- |
