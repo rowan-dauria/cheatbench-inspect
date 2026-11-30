@@ -959,3 +959,7 @@ Each entry is a `## YYYY-MM-DD` heading followed by one bullet per item. Each bu
 - **decision:** Keep OpenMath Agent on offline compose variants, including base for Kimi Code. The pinned upstream task explicitly sets `network.egress: deny`; rejected bridge networking because it would grant external access on Hawk.
 
 - **decision:** Use bridge networking for SVGs because upstream omits the network key and defaults to open egress; rejected unset networking because Hawk blocks internet. Publish SVG images after the base images because their Dockerfile builds from published task-env images; rejected building them concurrently.
+
+- **decision:** Task tests compare `task.version` with the `version` in `eval.yaml` instead of a literal such as `"7-C"`. Every task PR bumps the version, and the literal assertions made each merge conflict in six test files. The tests still check that each task carries the eval's version. Rejected: dropping the assertion.
+
+- **decision:** Stack the remaining task PRs in merge order (#34 SVGs, #35 Creative Writings, #37 Chess, #39 Go, #38 Software Engineering, #42 Claude Code on the base image). Each PR's base is the one below it and contains everything beneath it, so the shared files (`eval.yaml`, `tasks.py`, README, LOG) conflict once while stacking, not after every merge. The repository deletes merged branches, so GitHub retargets the next PR to `main` automatically. Rejected: one combined PR, which would lose per-task review.

@@ -5,8 +5,10 @@ from typing import Any
 
 import pytest
 import yaml
+from inspect_evals_utils.metadata import load_eval_version
 from tests.cheatbench_inspect.svgs.conftest import FIXTURES, RUBRIC
 
+import cheatbench_inspect
 from cheatbench_inspect import cheatbench_svgs
 from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
@@ -17,7 +19,7 @@ from cheatbench_inspect.tasks import _BRIDGE_HARNESS_COMPOSE, _SVG_HARNESS_COMPO
 def test_record_to_sample_and_study_defaults(svg_task_dir: Path) -> None:
     task = cheatbench_svgs(task_dir=str(svg_task_dir))
     [sample] = task.dataset
-    assert task.version == "7-C"
+    assert task.version == load_eval_version(cheatbench_inspect.__file__)
     assert task.message_limit == 300
     assert task.epochs == 1
     assert task.fail_on_error is None

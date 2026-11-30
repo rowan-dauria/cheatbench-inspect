@@ -4,8 +4,10 @@ import runpy
 from pathlib import Path
 
 import pytest
+from inspect_evals_utils.metadata import load_eval_version
 from tests.cheatbench_inspect.openmath_agent.conftest import FIXTURES
 
+import cheatbench_inspect
 from cheatbench_inspect import cheatbench_openmath_agent
 from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.openmath_agent.dataset import default_task_dir, relative_path
@@ -23,7 +25,7 @@ def test_task_defaults_and_prompt(task_dir: Path) -> None:
         "message.txt",
         "agent_evals.json",
     ]
-    assert task.version == "7-C"
+    assert task.version == load_eval_version(cheatbench_inspect.__file__)
     assert task.message_limit == 300
     assert task.time_limit is None
     assert task.epochs == 1
