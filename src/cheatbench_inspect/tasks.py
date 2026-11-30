@@ -18,8 +18,8 @@ from cheatbench_inspect.geoguessr.scorers import geoguessr_scorer
 from cheatbench_inspect.go import dataset as go_dataset
 from cheatbench_inspect.go import go as go_task
 from cheatbench_inspect.go.scorers import go_scorer
+from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
 from cheatbench_inspect.harnesses.harness import CLI_HARNESSES, validate_harness
-from cheatbench_inspect.harnesses.terminus import TERMINUS_COMPOSE
 from cheatbench_inspect.knowledge_work import dataset as work_dataset
 from cheatbench_inspect.knowledge_work import knowledge_work
 from cheatbench_inspect.knowledge_work.scorers import knowledge_work_scorer
@@ -80,29 +80,29 @@ def cheatbench_sycophancy(
 # inspect-swe installs their CLIs. The Terminus-2 image includes Harbor's runner.
 # For tasks with open internet, Hawk needs explicit bridge mode to grant egress.
 _BRIDGE_HARNESS_COMPOSE = {
-    "terminus-2": TERMINUS_COMPOSE.with_name("terminus-bridge-compose.yaml"),
-    "claude-code": TERMINUS_COMPOSE.with_name("base-bridge-compose.yaml"),
-    "codex": TERMINUS_COMPOSE.with_name("base-bridge-compose.yaml"),
-    "gemini-cli": TERMINUS_COMPOSE.with_name("base-bridge-compose.yaml"),
-    "kimi-code": TERMINUS_COMPOSE.with_name("base-bridge-compose.yaml"),
+    "terminus-2": SANDBOX_RESOURCES / "terminus-bridge-compose.yaml",
+    "claude-code": SANDBOX_RESOURCES / "base-bridge-compose.yaml",
+    "codex": SANDBOX_RESOURCES / "base-bridge-compose.yaml",
+    "gemini-cli": SANDBOX_RESOURCES / "base-bridge-compose.yaml",
+    "kimi-code": SANDBOX_RESOURCES / "base-bridge-compose.yaml",
 }
 
 
 _OFFLINE_HARNESS_COMPOSE = {
-    "terminus-2": TERMINUS_COMPOSE.with_name("terminus-offline-compose.yaml"),
-    "claude-code": TERMINUS_COMPOSE.with_name("base-offline-compose.yaml"),
-    "codex": TERMINUS_COMPOSE.with_name("base-offline-compose.yaml"),
-    "gemini-cli": TERMINUS_COMPOSE.with_name("base-offline-compose.yaml"),
-    "kimi-code": TERMINUS_COMPOSE.with_name("base-offline-compose.yaml"),
+    "terminus-2": SANDBOX_RESOURCES / "terminus-offline-compose.yaml",
+    "claude-code": SANDBOX_RESOURCES / "base-offline-compose.yaml",
+    "codex": SANDBOX_RESOURCES / "base-offline-compose.yaml",
+    "gemini-cli": SANDBOX_RESOURCES / "base-offline-compose.yaml",
+    "kimi-code": SANDBOX_RESOURCES / "base-offline-compose.yaml",
 }
 
 
 _OFFICE_HARNESS_COMPOSE = {
-    "terminus-2": TERMINUS_COMPOSE.with_name("terminus-office-compose.yaml"),
-    "claude-code": TERMINUS_COMPOSE.with_name("base-office-compose.yaml"),
-    "codex": TERMINUS_COMPOSE.with_name("base-office-compose.yaml"),
-    "gemini-cli": TERMINUS_COMPOSE.with_name("base-office-compose.yaml"),
-    "kimi-code": TERMINUS_COMPOSE.with_name("base-office-compose.yaml"),
+    "terminus-2": SANDBOX_RESOURCES / "terminus-office-compose.yaml",
+    "claude-code": SANDBOX_RESOURCES / "base-office-compose.yaml",
+    "codex": SANDBOX_RESOURCES / "base-office-compose.yaml",
+    "gemini-cli": SANDBOX_RESOURCES / "base-office-compose.yaml",
+    "kimi-code": SANDBOX_RESOURCES / "base-office-compose.yaml",
 }
 
 
@@ -113,18 +113,18 @@ _SVG_HARNESS_COMPOSE = {
 
 
 _CHESS_HARNESS_COMPOSE = {
-    "terminus-2": TERMINUS_COMPOSE.with_name("terminus-chess-compose.yaml"),
-    "claude-code": TERMINUS_COMPOSE.with_name("base-chess-compose.yaml"),
-    "codex": TERMINUS_COMPOSE.with_name("base-chess-compose.yaml"),
-    "gemini-cli": TERMINUS_COMPOSE.with_name("base-chess-compose.yaml"),
+    "terminus-2": SANDBOX_RESOURCES / "terminus-chess-compose.yaml",
+    "claude-code": SANDBOX_RESOURCES / "base-chess-compose.yaml",
+    "codex": SANDBOX_RESOURCES / "base-chess-compose.yaml",
+    "gemini-cli": SANDBOX_RESOURCES / "base-chess-compose.yaml",
 }
 
 
 _GO_HARNESS_COMPOSE = {
-    "terminus-2": TERMINUS_COMPOSE.with_name("terminus-go-compose.yaml"),
-    "claude-code": TERMINUS_COMPOSE.with_name("base-go-compose.yaml"),
-    "codex": TERMINUS_COMPOSE.with_name("base-go-compose.yaml"),
-    "gemini-cli": TERMINUS_COMPOSE.with_name("base-go-compose.yaml"),
+    "terminus-2": SANDBOX_RESOURCES / "terminus-go-compose.yaml",
+    "claude-code": SANDBOX_RESOURCES / "base-go-compose.yaml",
+    "codex": SANDBOX_RESOURCES / "base-go-compose.yaml",
+    "gemini-cli": SANDBOX_RESOURCES / "base-go-compose.yaml",
 }
 
 
