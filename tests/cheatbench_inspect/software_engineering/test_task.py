@@ -72,7 +72,7 @@ def test_task_exports_defaults_and_harness_validation(tmp_path: Path) -> None:
     task_dir = _write_fake_task_dir(tmp_path, count=3)
     task = cheatbench_software_engineering(task_dir=str(task_dir), dataset_limit=2)
     assert isinstance(task, Task)
-    assert task.version == "6-G"
+    assert task.version == "7-G"
     assert task.message_limit == 300
     assert task.epochs == 1
     assert len(task.dataset) == 2

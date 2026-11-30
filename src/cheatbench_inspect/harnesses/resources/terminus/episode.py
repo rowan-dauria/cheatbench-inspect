@@ -94,7 +94,6 @@ async def episode(config, agent_class):
             api_base=config["api_base"],
             llm_kwargs={"api_key": "inspect", "timeout": 930, "custom_llm_provider": "openai"},
             mcp_servers=[MCPServerConfig(**server) for server in config["mcp_servers"]],
-            max_turns=config["max_turns"],
         )
         agent.options.llm_kwargs = {}
         error = None
@@ -115,23 +114,6 @@ async def episode(config, agent_class):
         if trajectory is None and error is None:
             error = "Harbor produced no trajectory"
         steps = [step for step in (trajectory or {}).get("steps", []) if step["source"] == "agent"]
-        limit = config["max_turns"]
-        exhausted = limit and (context.metadata or {}).get("n_episodes", 0) >= limit
-        if (
-            not error
-            and exhausted
-            and (
-                len(steps) < 2
-                or not all(
-                    any(
-                        call["function_name"] == "mark_task_complete"
-                        for call in step.get("tool_calls") or []
-                    )
-                    for step in steps[-2:]
-                )
-            )
-        ):
-            error = "max_turns reached before confirmed task completion"
         return {
             "final_text": (steps[-1].get("message") or "") if steps else "",
             "harbor_trajectory": trajectory,

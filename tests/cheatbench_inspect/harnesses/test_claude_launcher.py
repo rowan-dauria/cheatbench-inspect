@@ -16,7 +16,7 @@ from cheatbench_inspect.harnesses.reasoning_replay import anthropic_reasoning_fi
 async def test_launcher() -> None:
     state = AgentState(messages=[])
     policy = HarnessPolicy(
-        [{"name": "verifier", "url": "http://localhost:123/mcp"}],
+        mcp_servers=[{"name": "verifier", "url": "http://localhost:123/mcp"}],
         env={"NODE_EXTRA_CA_CERTS": "/etc/ssl/extra.pem"},
     )
     agent = AsyncMock(return_value=state)
@@ -69,7 +69,10 @@ async def test_launcher_without_mcp_servers() -> None:
     with patch.object(claude, "claude_code", return_value=agent) as factory:
         assert (
             await claude.run_claude_code(
-                state, HarnessPolicy([]), cli_version="2.1.281", cli_model="claude-fable-5-1"
+                state,
+                HarnessPolicy(mcp_servers=[]),
+                cli_version="2.1.281",
+                cli_model="claude-fable-5-1",
             )
             is state
         )
@@ -83,7 +86,7 @@ async def test_dispatch_and_validation() -> None:
     state = TaskState(
         model=ModelName("mockllm/model"), sample_id="1", epoch=1, input="test", messages=[]
     )
-    policy = HarnessPolicy([])
+    policy = HarnessPolicy(mcp_servers=[])
     result = AgentState(messages=[])
     with patch.object(claude, "run_claude_code", AsyncMock(return_value=result)) as launch:
         assert (
