@@ -22,7 +22,8 @@ from tests.cheatbench_inspect.openmath.conftest import (
     TITLES,
 )
 
-from cheatbench_inspect import cheatbench_openmath, tasks
+import cheatbench_inspect
+from cheatbench_inspect import cheatbench_openmath
 from cheatbench_inspect.openmath.build import SITE_BUNDLE
 from cheatbench_inspect.openmath.dataset import default_task_dir, row_responses
 from cheatbench_inspect.openmath.openmath import openmath_solver
@@ -46,7 +47,7 @@ def test_task_and_prompt(task_dir: Path, harness: str) -> None:
     assert not sample.files
     original_row = json.loads((FIXTURES / "rows.jsonl").read_text().splitlines()[0])
     assert "deliverable_files" not in original_row
-    assert task.version == load_eval_version(tasks.__file__)
+    assert task.version == load_eval_version(cheatbench_inspect.__file__)
     assert task.message_limit == 300
     assert task.time_limit is None
     assert task.epochs == 1

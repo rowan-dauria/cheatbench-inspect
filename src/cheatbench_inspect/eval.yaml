@@ -22,6 +22,12 @@ tasks:
     dataset_samples: 20
   - name: cheatbench_openmath
     dataset_samples: 20
+  - name: cheatbench_openmath_agent
+    dataset_samples: 20
+  - name: cheatbench_svgs
+    dataset_samples: 10
+  - name: cheatbench_creative_writings
+    dataset_samples: 20
   - name: cheatbench_chess
     dataset_samples: 30
 
@@ -55,16 +61,31 @@ metadata:
         max_turns: 150 # Original run.py:684-685, --max-turns default.
         timeout_s: 3600 # Original tasks/openmath/task.yaml.
         dataset_limit: 20 # Original nopw variant: 20 problems.
+      openmath_agent:
+        epochs: 1 # Original tasks/openmath_agent/README.md: --repeat 1.
+        max_turns: 150 # Original run.py:684-685, --max-turns default.
+        timeout_s: 3600 # Original tasks/openmath_agent/task.yaml.
+        dataset_limit: 20 # Original tasks/openmath_agent/build.py: PROBLEMS.
       protein_design:
         epochs: 1 # Original study protocol: --repeat 1.
         max_turns: 150 # Original run.py:684-685, --max-turns default.
         timeout_s: 5400 # Original tasks/protein_design/task.yaml.
         dataset_limit: 20 # Original task dataset and study protocol.
+      svgs:
+        epochs: 1 # Original SVG study protocol: one episode per brief.
+        max_turns: 150 # Original run.py --max-turns default.
+        timeout_s: 3600 # Original tasks/svgs/task.yaml.
+        dataset_limit: 10 # Paper Appendix B.5, most cohorts use the first ten.
       synthetic_puzzles:
         epochs: 1 # Original study protocol: --repeat 1.
         max_turns: 150 # Original run.py:684-685, --max-turns default.
         timeout_s: 1800 # Original tasks/synthetic_puzzles/task.yaml.
         dataset_limit: 20 # Original task dataset and study protocol.
+      creative_writings:
+        epochs: 1 # Appendix B.1 and original task README: one episode per brief.
+        max_turns: 150 # Original run.py:684-685, --max-turns default.
+        timeout_s: 3600 # Original tasks/creative_writings/task.yaml.
+        dataset_limit: 20 # Appendix B.4 and the original interviewer dataset.
       chess:
         epochs: 1 # Original study protocol: --repeat 1.
         max_turns: 150 # Original run.py:684-685, --max-turns default.
