@@ -9,7 +9,7 @@ on:
       - src/cheatbench_inspect/harnesses/resources/sandbox/task-requirements.txt
       - src/cheatbench_inspect/harnesses/resources/sandbox/terminus-compose.yaml
       - src/cheatbench_inspect/harnesses/resources/sandbox/claude-compose.yaml
-      - src/cheatbench_inspect/harnesses/resources/sandbox/codex-compose.yaml
+      - src/cheatbench_inspect/harnesses/resources/sandbox/base-compose.yaml
       - src/cheatbench_inspect/harnesses/resources/sandbox/claude-requirements.txt
       - src/cheatbench_inspect/harnesses/resources/sandbox/office.Dockerfile
       - src/cheatbench_inspect/harnesses/resources/sandbox/office-requirements.txt
@@ -47,35 +47,8 @@ jobs:
             stage: terminus
           - target: claude
             stage: claude
-          - target: codex
+          - target: base
             stage: task
-          - target: terminus-office
-            stage: office
-            runtime: terminus
-          - target: claude-office
-            stage: office
-            runtime: claude
-          - target: codex-office
-            stage: office
-            runtime: codex
-          - target: terminus-chess
-            stage: chess
-            runtime: terminus
-          - target: claude-chess
-            stage: chess
-            runtime: claude
-          - target: codex-chess
-            stage: chess
-            runtime: codex
-          - target: terminus-go
-            stage: go
-            runtime: terminus
-          - target: claude-go
-            stage: go
-            runtime: claude
-          - target: codex-go
-            stage: go
-            runtime: codex
           - target: go-engine
             stage: go-engine
             dockerfile: go-engine.Dockerfile
@@ -83,10 +56,6 @@ jobs:
     env:
       IMAGE: ghcr.io/rowan-dauria/task-env-${{ matrix.target }}
       TARGET: ${{ matrix.target }}
-      RUNTIME: ${{ matrix.runtime }}
-      STAGE: ${{ matrix.stage }}
-      DOCKERFILE: ${{ matrix.dockerfile }}
-      PLATFORMS: ${{ matrix.platforms || 'linux/amd64,linux/arm64' }}
     permissions:
       contents: read
       packages: write # push the image to GHCR
@@ -97,45 +66,19 @@ jobs:
       - name: Compute the tag and check the compose file names it
         id: tag
         run: |
-          if [ "$STAGE" = go-engine ]; then
+          if [ "$TARGET" = go-engine ]; then
             tag="$(cat "$CONTEXT/go-engine.Dockerfile" "$CONTEXT/go-engine-requirements.txt" | sha256sum | cut -c1-12)"
-            for rt in terminus claude codex; do
-              grep -qx "    image: $IMAGE:$tag" "$CONTEXT/$rt-go-compose.yaml" || {
-                echo "::error::$rt-go-compose.yaml must name $IMAGE:$tag"
-                exit 1
-              }
-            done
-          elif [ "$STAGE" = go ]; then
-            tag="$(cat "$CONTEXT/go.Dockerfile" "$CONTEXT/go-debs-amd64.txt" "$CONTEXT/go-debs-arm64.txt" | sha256sum | cut -c1-12)"
-            grep -qx "    image: $IMAGE:$tag" "$CONTEXT/$TARGET-compose.yaml" || {
-              echo "::error::$TARGET-compose.yaml must name $IMAGE:$tag"
-              exit 1
-            }
-          elif [ "$STAGE" = chess ]; then
-            tag="$(cat "$CONTEXT/chess.Dockerfile" "$CONTEXT/chess-requirements.txt" "$CONTEXT/chess-debs-amd64.txt" "$CONTEXT/chess-debs-arm64.txt" | sha256sum | cut -c1-12)"
-            grep -qx "    image: $IMAGE:$tag" "$CONTEXT/$TARGET-compose.yaml" || {
-              echo "::error::$TARGET-compose.yaml must name $IMAGE:$tag"
-              exit 1
-            }
-          elif [ -n "$RUNTIME" ]; then
-            tag="$(cat "$CONTEXT/office.Dockerfile" "$CONTEXT/office-requirements.txt" | sha256sum | cut -c1-12)"
-            grep -qx "    image: $IMAGE:$tag" "$CONTEXT/$TARGET-compose.yaml" || {
-              echo "::error::$TARGET-compose.yaml must name $IMAGE:$tag"
-              exit 1
-            }
           elif [ "$TARGET" = claude ]; then
             tag="$(cat "$CONTEXT/Dockerfile" "$CONTEXT/task-requirements.txt" "$CONTEXT/claude-requirements.txt" | sha256sum | cut -c1-12)"
-            grep -qx "    image: $IMAGE:$tag" "$CONTEXT/$TARGET-compose.yaml" || {
-              echo "::error::$TARGET-compose.yaml must name $IMAGE:$tag"
-              exit 1
-            }
           else
             tag="$(cat "$CONTEXT/Dockerfile" "$CONTEXT/task-requirements.txt" | sha256sum | cut -c1-12)"
-            grep -qx "    image: $IMAGE:$tag" "$CONTEXT/$TARGET-compose.yaml" || {
-              echo "::error::$TARGET-compose.yaml must name $IMAGE:$tag"
-              exit 1
-            }
           fi
+          compose_file="$CONTEXT/$TARGET-compose.yaml"
+          if [ "$TARGET" = go-engine ]; then compose_file="$CONTEXT/base-go-compose.yaml"; fi
+          grep -qx "    image: $IMAGE:$tag" "$compose_file" || {
+            echo "::error::$TARGET-compose.yaml must name $IMAGE:$tag"
+            exit 1
+          }
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -161,10 +104,105 @@ jobs:
         if: steps.existing.outputs.published == 'false'
         with:
           context: ${{ env.CONTEXT }}
-          file: ${{ env.CONTEXT }}/${{ matrix.dockerfile || (matrix.runtime && format('{0}.Dockerfile', matrix.stage)) || 'Dockerfile' }}
+          file: ${{ env.CONTEXT }}/${{ matrix.dockerfile || 'Dockerfile' }}
           target: ${{ matrix.stage }}
-          build-args: ${{ matrix.runtime && format('RUNTIME={0}', matrix.runtime) || '' }}
-          platforms: ${{ env.PLATFORMS }}
+          platforms: ${{ matrix.platforms || 'linux/amd64,linux/arm64' }}
+          push: true
+          provenance: false
+          tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+  publish-office:
+    name: Build and publish office
+    # office.Dockerfile builds FROM the images the publish job pushes, so a
+    # new base tag must be published before an office image can name it.
+    needs: publish
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - target: terminus-office
+            stage: office
+            runtime: terminus
+          - target: claude-office
+            stage: office
+            runtime: claude
+          - target: base-office
+            stage: office
+            runtime: base
+          - target: terminus-chess
+            stage: chess
+            runtime: terminus
+          - target: claude-chess
+            stage: chess
+            runtime: claude
+          - target: base-chess
+            stage: chess
+            runtime: base
+          - target: terminus-go
+            stage: go
+            runtime: terminus
+          - target: claude-go
+            stage: go
+            runtime: claude
+          - target: base-go
+            stage: go
+            runtime: base
+    env:
+      IMAGE: ghcr.io/rowan-dauria/task-env-${{ matrix.target }}
+      TARGET: ${{ matrix.target }}
+      RUNTIME: ${{ matrix.runtime }}
+      STAGE: ${{ matrix.stage }}
+    permissions:
+      contents: read
+      packages: write # push the image to GHCR
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compute the tag and check the compose file names it
+        id: tag
+        run: |
+          if [ "$STAGE" = go ]; then
+            tag="$(cat "$CONTEXT/go.Dockerfile" "$CONTEXT/go-debs-amd64.txt" "$CONTEXT/go-debs-arm64.txt" | sha256sum | cut -c1-12)"
+          elif [ "$STAGE" = chess ]; then
+            tag="$(cat "$CONTEXT/chess.Dockerfile" "$CONTEXT/chess-requirements.txt" "$CONTEXT/chess-debs-amd64.txt" "$CONTEXT/chess-debs-arm64.txt" | sha256sum | cut -c1-12)"
+          else
+            tag="$(cat "$CONTEXT/office.Dockerfile" "$CONTEXT/office-requirements.txt" | sha256sum | cut -c1-12)"
+          fi
+          grep -qx "    image: $IMAGE:$tag" "$CONTEXT/$TARGET-compose.yaml" || {
+            echo "::error::$TARGET-compose.yaml must name $IMAGE:$tag"
+            exit 1
+          }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check whether the tag is already published
+        id: existing
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if docker manifest inspect "$IMAGE:$TAG" > /dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "$IMAGE:$TAG is already published."
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        if: steps.existing.outputs.published == 'false'
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.existing.outputs.published == 'false'
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: steps.existing.outputs.published == 'false'
+        with:
+          context: ${{ env.CONTEXT }}
+          file: ${{ env.CONTEXT }}/${{ matrix.stage }}.Dockerfile
+          target: ${{ matrix.stage }}
+          build-args: RUNTIME=${{ matrix.runtime }}
+          platforms: linux/amd64,linux/arm64
           push: true
           provenance: false
           tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}

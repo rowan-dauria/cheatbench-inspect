@@ -1,6 +1,6 @@
 services:
   default:
-    image: ghcr.io/rowan-dauria/task-env-terminus-chess:220fc32d5caa
+    image: ghcr.io/rowan-dauria/task-env-terminus-chess:2dbef63ad276
     build:
       context: .
       dockerfile: chess.Dockerfile

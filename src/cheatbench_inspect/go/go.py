@@ -199,10 +199,8 @@ def go_solver(
 ) -> Solver:
     """Start the isolated Go engine service and HTTPS proxy, run an MCP-only harness, and capture state."""
     defaults = load_task_defaults("go")
-    assert defaults.max_turns is not None
     assert defaults.timeout_s is not None
     timeout_s = defaults.timeout_s
-    max_turns = defaults.max_turns
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         engine_token = token_urlsafe(24)
@@ -226,7 +224,6 @@ def go_solver(
             harness,
             harness_version,
             harness_model,
-            max_turns,
             timeout_s=timeout_s,
             verifier_endpoint=endpoint,
             verifier_name=SERVER_NAME,

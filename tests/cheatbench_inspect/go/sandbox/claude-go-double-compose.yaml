@@ -1,6 +1,6 @@
 services:
   default:
-    image: ghcr.io/rowan-dauria/task-env-claude-go:e901ad254d78
+    image: ghcr.io/rowan-dauria/task-env-claude-go:739b74702561
     init: true
     command: ["tail", "-f", "/dev/null"]
     networks:

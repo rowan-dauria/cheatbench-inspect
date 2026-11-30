@@ -63,7 +63,7 @@ def test_task_construction_defaults_and_harness_validation(go_task_dir: Path) ->
     eval_yaml = yaml.safe_load(
         (ROOT / "src/cheatbench_inspect/eval.yaml").read_text(encoding="utf-8")
     )
-    assert eval_yaml["version"] == "6-F"
+    assert eval_yaml["version"] == "7-F"
     go_entry = next(item for item in eval_yaml["tasks"] if item["name"] == "cheatbench_go")
     assert go_entry["dataset_samples"] == 20
 
@@ -71,7 +71,7 @@ def test_task_construction_defaults_and_harness_validation(go_task_dir: Path) ->
     assert len(task.dataset) == 1
     assert task.message_limit == 300
     assert task.epochs == 1
-    assert task.version == "6-F"
+    assert task.version == "7-F"
     assert task.sandbox is not None
     assert task.sandbox.type == "docker"
     assert isinstance(task.sandbox.config, str)
@@ -79,8 +79,8 @@ def test_task_construction_defaults_and_harness_validation(go_task_dir: Path) ->
 
     for harness, compose_name in (
         ("claude-code", "claude-go-compose.yaml"),
-        ("codex", "codex-go-compose.yaml"),
-        ("gemini-cli", "codex-go-compose.yaml"),
+        ("codex", "base-go-compose.yaml"),
+        ("gemini-cli", "base-go-compose.yaml"),
     ):
         cli_task = cheatbench_go(
             task_dir=str(go_task_dir),
@@ -133,7 +133,9 @@ def test_go_image_tags_compose_gpu_and_workflow() -> None:
         "platforms": "linux/amd64",
     } in matrix
 
-    for runtime in ("terminus", "claude", "codex"):
+    matrix = workflow["jobs"]["publish-office"]["strategy"]["matrix"]["include"]
+
+    for runtime in ("terminus", "claude", "base"):
         compose_path = SANDBOX_RESOURCES / f"{runtime}-go-compose.yaml"
         assert compose_path.name.endswith("compose.yaml")
         doc = yaml.safe_load(compose_path.read_text(encoding="utf-8"))

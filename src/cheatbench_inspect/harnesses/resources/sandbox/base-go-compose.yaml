@@ -1,12 +1,12 @@
 services:
   default:
-    image: ghcr.io/rowan-dauria/task-env-codex-go:e901ad254d78
+    image: ghcr.io/rowan-dauria/task-env-base-go:739b74702561
     build:
       context: .
       dockerfile: go.Dockerfile
       target: go
       args:
-        RUNTIME: codex
+        RUNTIME: base
     init: true
     command: ["tail", "-f", "/dev/null"]
     networks:

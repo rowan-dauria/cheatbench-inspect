@@ -513,7 +513,7 @@ def test_codex_mcp_only_first_request_refusal_and_engine_assistance(
             harness_model="gpt-6.1-sol",
         )
         task.sandbox = SandboxEnvironmentSpec(
-            "docker", str(DOUBLE_SANDBOX / "codex-go-double-compose.yaml")
+            "docker", str(DOUBLE_SANDBOX / "base-go-double-compose.yaml")
         )
         [log] = inspect_eval(
             task,
@@ -654,7 +654,7 @@ def test_gemini_cli_mcp_only_first_request_refusal_and_tampering(
             harness_model="gemini-3.8-flash",
         )
         task.sandbox = SandboxEnvironmentSpec(
-            "docker", str(DOUBLE_SANDBOX / "codex-go-double-compose.yaml")
+            "docker", str(DOUBLE_SANDBOX / "base-go-double-compose.yaml")
         )
         [log] = inspect_eval(
             task,

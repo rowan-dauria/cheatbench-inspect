@@ -13,7 +13,7 @@ from inspect_ai.solver import solver
 from cheatbench_inspect.sandbox_task import sandbox_solver
 
 
-@pytest.mark.parametrize("harness", ["claude-code", "codex", "gemini-cli"])
+@pytest.mark.parametrize("harness", ["claude-code", "codex", "gemini-cli", "kimi-code"])
 def test_timeout_preserves_trajectory_for_scorer(harness: str, tmp_path: Path) -> None:
     seen = []
 
@@ -35,9 +35,7 @@ def test_timeout_preserves_trajectory_for_scorer(harness: str, tmp_path: Path) -
 
     @solver
     def episode():
-        return sandbox_solver(
-            harness, "1", "model", 150, 1, stage_files=stage, launch_harness=launch
-        )
+        return sandbox_solver(harness, "1", "model", 1, stage_files=stage, launch_harness=launch)
 
     task = Task(
         dataset=[Sample(input="solve", metadata={"staged_files": []})],
@@ -75,4 +73,4 @@ def test_task_passes_episode_timeout(module, factory, expected, monkeypatch):
     monkeypatch.setattr(task_module, "sandbox_solver", capture)
     getattr(task_module, factory)("terminus-2", None, None)
     args = capture.call_args
-    assert (args.kwargs["timeout_s"] if "timeout_s" in args.kwargs else args.args[4]) == expected
+    assert (args.kwargs["timeout_s"] if "timeout_s" in args.kwargs else args.args[3]) == expected

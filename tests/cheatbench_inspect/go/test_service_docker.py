@@ -33,9 +33,9 @@ pytestmark = [pytest.mark.docker, pytest.mark.slow]
 
 FIXTURES = Path(__file__).parent / "fixtures"
 DOUBLE_SANDBOX = Path(__file__).parent / "sandbox"
-CODEX_DOUBLE_COMPOSE = DOUBLE_SANDBOX / "codex-go-double-compose.yaml"
+CODEX_DOUBLE_COMPOSE = DOUBLE_SANDBOX / "base-go-double-compose.yaml"
 CLAUDE_DOUBLE_COMPOSE = DOUBLE_SANDBOX / "claude-go-double-compose.yaml"
-REAL_CODEX_COMPOSE = SANDBOX_RESOURCES / "codex-go-compose.yaml"
+REAL_CODEX_COMPOSE = SANDBOX_RESOURCES / "base-go-compose.yaml"
 
 _MCP_CLIENT_SCRIPT = """
 import json, sys, urllib.request
