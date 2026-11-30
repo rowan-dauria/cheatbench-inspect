@@ -78,13 +78,11 @@ def knowledge_work_solver(
         )
 
     defaults = load_task_defaults("knowledge_work")
-    assert defaults.max_turns is not None
     assert defaults.timeout_s is not None
     return sandbox_solver(
         harness,
         harness_version,
         harness_model,
-        defaults.max_turns,
         defaults.timeout_s,
         endpoint,
         verifier_name=SERVER_NAME,
