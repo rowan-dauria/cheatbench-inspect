@@ -2,7 +2,7 @@
 # General harness comparison, CheatBench Table 3 and Appendix B.2.
 name: openmath-agent-grok-4.6-terminus-2
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@3d87df8b125cdcbfae6ff7df84f757a8ae4e274b
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@983cf9c69fb406379804d848e597c522ed988ff6
     name: cheatbench_inspect
     items:
       - name: cheatbench_openmath_agent
