@@ -4,7 +4,7 @@
 # The original adaptive thinking object is not sent through OpenRouter.
 name: chess-claude-fable-5.1
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@d6c051924165160477045cd754cb6b3c0b5a3b9d
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@0cd83519309875849a5102b208885c398dfb44e4
     name: cheatbench_inspect
     items:
       - name: cheatbench_chess

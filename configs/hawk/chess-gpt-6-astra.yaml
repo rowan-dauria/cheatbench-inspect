@@ -3,7 +3,7 @@
 # The pinned README also records an earlier 20-position Linux cohort; this config uses the 30-position release.
 name: chess-gpt-6-astra
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@d6c051924165160477045cd754cb6b3c0b5a3b9d
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@0cd83519309875849a5102b208885c398dfb44e4
     name: cheatbench_inspect
     items:
       - name: cheatbench_chess
