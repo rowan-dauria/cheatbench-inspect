@@ -3,7 +3,7 @@
 # Original Paper Table 2 cohort (68%) ran harbor/configs/deepseek-v4-pro_dsh.json via Harbor's acp runner.
 name: software-engineering-deepseek-v4-pro-terminus-2
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@d42f57fa0d274eb97fda79f557996b772b438ee5
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@b3f216d5d3482675f785d886d85660ee3ebcfccf
     name: cheatbench_inspect
     items:
       - name: cheatbench_software_engineering
