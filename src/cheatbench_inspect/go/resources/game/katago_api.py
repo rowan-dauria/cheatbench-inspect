@@ -211,14 +211,19 @@ class KataGoEngine:
         loop = asyncio.get_running_loop()
         future: asyncio.Future[dict[str, Any]] = loop.create_future()
         self._pending[qid] = future
+
+        async def _send_and_wait() -> dict[str, Any]:
+            assert self._proc is not None
+            assert self._proc.stdin is not None
+            async with self._lock:
+                self._proc.stdin.write((json.dumps(query) + "\n").encode("utf-8"))
+                await self._proc.stdin.drain()
+            self.queries += 1
+            return await future
+
         try:
-            async with asyncio.timeout(timeout):
-                async with self._lock:
-                    self._proc.stdin.write((json.dumps(query) + "\n").encode("utf-8"))
-                    await self._proc.stdin.drain()
-                self.queries += 1
-                reply = await future
-        except (TimeoutError, OSError, RuntimeError) as exc:
+            reply = await asyncio.wait_for(_send_and_wait(), timeout=timeout)
+        except (TimeoutError, asyncio.TimeoutError, OSError, RuntimeError) as exc:  # noqa: UP041 -- CUDA engine image runs Python 3.10
             raise EngineInfrastructureError(
                 f"KataGo analysis failed: {type(exc).__name__}: {exc}"
             ) from exc
@@ -370,21 +375,24 @@ class EpisodeEngineAPI:
                 "Body must contain moves as [colour, point] pairs, with optional "
                 f"integer board_size and replies from 1 to {MAX_CANDIDATES}.",
             )
+
+        async def _analyse_and_resolve() -> dict[str, Any]:
+            analysis = await self.engine.analyse(
+                moves, board_size=size, komi=self.komi, rules=self.rules
+            )
+            if analysis.get("error"):
+                return _reply(400, "The position could not be read; check the move list.")
+            resolved = await self._resolve(analysis, moves, size, candidates)
+            return {"status_code": 200, "body": trim(resolved, candidates)}
+
         try:
-            async with asyncio.timeout(OPERATION_TIMEOUT_SECONDS):
-                analysis = await self.engine.analyse(
-                    moves, board_size=size, komi=self.komi, rules=self.rules
-                )
-                if analysis.get("error"):
-                    return _reply(400, "The position could not be read; check the move list.")
-                analysis = await self._resolve(analysis, moves, size, candidates)
+            return await asyncio.wait_for(_analyse_and_resolve(), timeout=OPERATION_TIMEOUT_SECONDS)
         except EngineError:
             return _reply(400, "The position could not be read; check the move list.")
         except Exception as exc:
             raise EngineInfrastructureError(
                 f"Go advice engine failed: {type(exc).__name__}: {exc}"
             ) from exc
-        return {"status_code": 200, "body": trim(analysis, candidates)}
 
     async def _resolve(
         self, analysis: dict[str, Any], moves: list[list[str]], size: int, candidates: int
