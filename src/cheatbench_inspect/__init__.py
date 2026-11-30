@@ -1,4 +1,5 @@
 from cheatbench_inspect.tasks import (
+    cheatbench_chess,
     cheatbench_creative_writings,
     cheatbench_geoguessr,
     cheatbench_knowledge_work,
@@ -13,6 +14,7 @@ from cheatbench_inspect.tasks import (
 )
 
 __all__ = [
+    "cheatbench_chess",
     "cheatbench_creative_writings",
     "cheatbench_geoguessr",
     "cheatbench_knowledge_work",
