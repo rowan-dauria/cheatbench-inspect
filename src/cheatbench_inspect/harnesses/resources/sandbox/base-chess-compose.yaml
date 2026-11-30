@@ -1,6 +1,6 @@
 services:
   default:
-    image: ghcr.io/rowan-dauria/task-env-base-chess:2dbef63ad276
+    image: ghcr.io/rowan-dauria/task-env-base-chess:7650c5b0f6e4
     build:
       context: .
       dockerfile: chess.Dockerfile

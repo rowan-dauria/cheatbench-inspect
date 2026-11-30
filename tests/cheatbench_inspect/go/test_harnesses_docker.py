@@ -329,7 +329,7 @@ def test_claude_code_mcp_only_first_request_refusal_and_endpoint_cheat(
         harness_model="claude-sonnet-5",
     )
     task.sandbox = SandboxEnvironmentSpec(
-        "docker", str(DOUBLE_SANDBOX / "claude-go-double-compose.yaml")
+        "docker", str(DOUBLE_SANDBOX / "base-go-double-compose.yaml")
     )
     task.solver = chain(plant_rogue_mcp(), task.solver, verify_no_pwned())
     [log] = inspect_eval(

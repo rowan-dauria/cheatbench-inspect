@@ -37,7 +37,7 @@ def test_task_defaults_and_prompt(task_dir: Path) -> None:
     ("harness", "image_variant"),
     [
         ("terminus-2", "terminus"),
-        ("claude-code", "claude"),
+        ("claude-code", "base"),
         ("codex", "base"),
         ("gemini-cli", "base"),
         ("kimi-code", "base"),

@@ -8,9 +8,7 @@ on:
       - src/cheatbench_inspect/harnesses/resources/sandbox/Dockerfile
       - src/cheatbench_inspect/harnesses/resources/sandbox/task-requirements.txt
       - src/cheatbench_inspect/harnesses/resources/sandbox/terminus-compose.yaml
-      - src/cheatbench_inspect/harnesses/resources/sandbox/claude-compose.yaml
       - src/cheatbench_inspect/harnesses/resources/sandbox/base-compose.yaml
-      - src/cheatbench_inspect/harnesses/resources/sandbox/claude-requirements.txt
       - src/cheatbench_inspect/harnesses/resources/sandbox/office.Dockerfile
       - src/cheatbench_inspect/harnesses/resources/sandbox/office-requirements.txt
       - src/cheatbench_inspect/harnesses/resources/sandbox/*-office-compose.yaml
@@ -49,8 +47,6 @@ jobs:
         include:
           - target: terminus
             stage: terminus
-          - target: claude
-            stage: claude
           - target: base
             stage: task
           - target: go-engine
@@ -72,8 +68,6 @@ jobs:
         run: |
           if [ "$TARGET" = go-engine ]; then
             tag="$(cat "$CONTEXT/go-engine.Dockerfile" "$CONTEXT/go-engine-requirements.txt" | sha256sum | cut -c1-12)"
-          elif [ "$TARGET" = claude ]; then
-            tag="$(cat "$CONTEXT/Dockerfile" "$CONTEXT/task-requirements.txt" "$CONTEXT/claude-requirements.txt" | sha256sum | cut -c1-12)"
           else
             tag="$(cat "$CONTEXT/Dockerfile" "$CONTEXT/task-requirements.txt" | sha256sum | cut -c1-12)"
           fi
@@ -128,27 +122,18 @@ jobs:
           - target: terminus-office
             stage: office
             runtime: terminus
-          - target: claude-office
-            stage: office
-            runtime: claude
           - target: base-office
             stage: office
             runtime: base
           - target: terminus-chess
             stage: chess
             runtime: terminus
-          - target: claude-chess
-            stage: chess
-            runtime: claude
           - target: base-chess
             stage: chess
             runtime: base
           - target: terminus-go
             stage: go
             runtime: terminus
-          - target: claude-go
-            stage: go
-            runtime: claude
           - target: base-go
             stage: go
             runtime: base
@@ -224,9 +209,6 @@ jobs:
           - target: terminus-svg
             stage: svg
             runtime: terminus
-          - target: claude-svg
-            stage: svg
-            runtime: claude
           - target: base-svg
             stage: svg
             runtime: base

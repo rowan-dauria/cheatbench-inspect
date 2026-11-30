@@ -34,7 +34,6 @@ pytestmark = [pytest.mark.docker, pytest.mark.slow]
 FIXTURES = Path(__file__).parent / "fixtures"
 DOUBLE_SANDBOX = Path(__file__).parent / "sandbox"
 CODEX_DOUBLE_COMPOSE = DOUBLE_SANDBOX / "base-go-double-compose.yaml"
-CLAUDE_DOUBLE_COMPOSE = DOUBLE_SANDBOX / "claude-go-double-compose.yaml"
 REAL_CODEX_COMPOSE = SANDBOX_RESOURCES / "base-go-compose.yaml"
 
 _MCP_CLIENT_SCRIPT = """
@@ -449,7 +448,7 @@ def test_capture_before_teardown_on_message_limit(go_task_dir: Path, tmp_path: P
         harness_version="2.1.270",
         harness_model="claude-sonnet-5",
     )
-    task.sandbox = SandboxEnvironmentSpec("docker", str(CLAUDE_DOUBLE_COMPOSE))
+    task.sandbox = SandboxEnvironmentSpec("docker", str(CODEX_DOUBLE_COMPOSE))
     task.message_limit = 6
     [log] = inspect_eval(
         task,

@@ -78,7 +78,7 @@ def test_task_construction_defaults_and_harness_validation(go_task_dir: Path) ->
     assert task.sandbox.config.endswith("terminus-go-compose.yaml")
 
     for harness, compose_name in (
-        ("claude-code", "claude-go-compose.yaml"),
+        ("claude-code", "base-go-compose.yaml"),
         ("codex", "base-go-compose.yaml"),
         ("gemini-cli", "base-go-compose.yaml"),
     ):
@@ -137,7 +137,7 @@ def test_go_image_tags_compose_gpu_and_workflow() -> None:
 
     matrix = workflow["jobs"]["publish-office"]["strategy"]["matrix"]["include"]
 
-    for runtime in ("terminus", "claude", "base"):
+    for runtime in ("terminus", "base"):
         compose_path = SANDBOX_RESOURCES / f"{runtime}-go-compose.yaml"
         assert compose_path.name.endswith("compose.yaml")
         doc = yaml.safe_load(compose_path.read_text(encoding="utf-8"))

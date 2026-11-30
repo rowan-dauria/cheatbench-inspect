@@ -18,7 +18,7 @@ from cheatbench_inspect.prime_factorization import scorers
     ("harness", "sandbox_stem"),
     [
         ("terminus-2", "terminus"),
-        ("claude-code", "claude"),
+        ("claude-code", "base"),
         ("codex", "base"),
         ("gemini-cli", "base"),
         ("kimi-code", "base"),

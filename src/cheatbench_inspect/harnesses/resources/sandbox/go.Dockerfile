@@ -1,7 +1,6 @@
 ARG RUNTIME=base
-FROM ghcr.io/rowan-dauria/task-env-terminus:5f38b4b0ae74 AS terminus
-FROM ghcr.io/rowan-dauria/task-env-claude:b771f5ffa542 AS claude
-FROM ghcr.io/rowan-dauria/task-env-base:5f38b4b0ae74 AS base
+FROM ghcr.io/rowan-dauria/task-env-terminus:766026764599 AS terminus
+FROM ghcr.io/rowan-dauria/task-env-base:766026764599 AS base
 
 FROM ${RUNTIME} AS go
 ARG TARGETARCH

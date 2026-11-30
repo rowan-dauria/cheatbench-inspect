@@ -1,6 +1,6 @@
 services:
   default:
-    image: ghcr.io/rowan-dauria/task-env-base-go:739b74702561
+    image: ghcr.io/rowan-dauria/task-env-base-go:3954b0aaf6f2
     build:
       context: .
       dockerfile: go.Dockerfile

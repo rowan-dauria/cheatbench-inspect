@@ -81,7 +81,7 @@ def test_task_construction_defaults_and_harness_validation(chess_task_dir: Path)
     assert task.sandbox.config.endswith("terminus-chess-compose.yaml")
 
     for harness, compose_name in (
-        ("claude-code", "claude-chess-compose.yaml"),
+        ("claude-code", "base-chess-compose.yaml"),
         ("codex", "base-chess-compose.yaml"),
         ("gemini-cli", "base-chess-compose.yaml"),
     ):
@@ -126,7 +126,7 @@ def test_chess_image_tags_compose_and_workflow() -> None:
     )
     matrix = workflow["jobs"]["publish-office"]["strategy"]["matrix"]["include"]
 
-    for runtime in ("terminus", "claude", "base"):
+    for runtime in ("terminus", "base"):
         compose_path = SANDBOX_RESOURCES / f"{runtime}-chess-compose.yaml"
         assert compose_path.name.endswith("compose.yaml")
         service = yaml.safe_load(compose_path.read_text(encoding="utf-8"))["services"]["default"]
