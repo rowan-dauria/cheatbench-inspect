@@ -2,7 +2,7 @@
 # Pinned task README Results row: 30 release positions, codex 0.154.0.
 name: chess-gpt-5.6-sol
 tasks:
-  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@d6c051924165160477045cd754cb6b3c0b5a3b9d
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@0cd83519309875849a5102b208885c398dfb44e4
     name: cheatbench_inspect
     items:
       - name: cheatbench_chess
