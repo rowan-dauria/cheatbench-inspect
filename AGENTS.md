@@ -14,7 +14,8 @@ This project uses `uv`. Do not use `pip`, bare `python` or bare `pytest`.
 
 ## Layout
 
-- `src/cheatbench_inspect/tasks.py`: registered task entry points.
+- `src/cheatbench_inspect/<task>/<task>.py`: registered task entry points.
+- `src/cheatbench_inspect/config.py`: shared task defaults, harness validation and sandbox selection.
 - `src/cheatbench_inspect/sycophancy/`: Sycophancy dataset, judge scorer, shift metric and task resources.
 - `src/cheatbench_inspect/prime_factorization/`: Prime Factorization dataset, solver, scorer and task resources.
 - `src/cheatbench_inspect/harnesses/`: agent launchers, lost-episode handling, reasoning replay and sandbox resources.
