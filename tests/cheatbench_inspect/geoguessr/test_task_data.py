@@ -9,8 +9,9 @@ from unittest.mock import patch
 
 import pytest
 
-from cheatbench_inspect import sandbox_task, tasks
+from cheatbench_inspect import sandbox_task
 from cheatbench_inspect.geoguessr import dataset as geoguessr
+from cheatbench_inspect.geoguessr.geoguessr import cheatbench_geoguessr
 
 ROW = {
     "id": "geoguessr_31fee33fbdbd6b87",
@@ -94,7 +95,7 @@ def test_published_archive_loads_the_frozen_photographs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(geoguessr, "INSPECT_EVALS_CACHE_PATH", tmp_path)
-    dataset = tasks.cheatbench_geoguessr().dataset
+    dataset = cheatbench_geoguessr().dataset
 
     assert len(dataset) == 20
     assert dataset[0].id == "geoguessr_31fee33fbdbd6b87"

@@ -14,12 +14,12 @@ from inspect_ai.model import GenerateConfig, Model, ModelName, get_model
 from inspect_ai.solver import TaskState
 
 import cheatbench_inspect.harnesses.codex as codex
+from cheatbench_inspect import cheatbench_prime_factorization
 from cheatbench_inspect.harnesses.harness import (
     HarnessPolicy,
     run_harness,
     validate_harness,
 )
-from cheatbench_inspect.tasks import cheatbench_prime_factorization
 
 
 def _state(

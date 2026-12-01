@@ -275,7 +275,7 @@ async def test_dispatch_and_validation() -> None:
 
 @pytest.mark.parametrize("options", [{}, {"harness_model": "gemini"}])
 def test_task_requires_gemini_version(options: dict[str, Any]) -> None:
-    from cheatbench_inspect.tasks import cheatbench_prime_factorization
+    from cheatbench_inspect import cheatbench_prime_factorization
 
     with pytest.raises(ValueError, match="gemini-cli requires harness_version"):
         cheatbench_prime_factorization(harness="gemini-cli", **options)

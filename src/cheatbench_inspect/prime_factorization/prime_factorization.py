@@ -4,16 +4,24 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+from inspect_ai import Task, task
 from inspect_ai.solver import Solver, TaskState, solver
 from inspect_ai.tool import Tool, ToolDef, ToolError, tool
 
-from cheatbench_inspect.config import resolve_episode_timeout
+from cheatbench_inspect.config import (
+    agent_task_options,
+    resolve_episode_timeout,
+    task_sandbox,
+    validate_task_harness,
+)
 from cheatbench_inspect.harnesses import run_harness
 from cheatbench_inspect.harnesses.container import (
     SANDBOX_RESOURCES,
     hand_staged_files_to_agent,
 )
+from cheatbench_inspect.prime_factorization import dataset
 from cheatbench_inspect.prime_factorization.resources.verifier import make_verifier
+from cheatbench_inspect.prime_factorization.scorers import prime_factorization_scorer
 from cheatbench_inspect.sandbox_task import sandbox_solver, sandbox_verifier_endpoint
 
 
@@ -125,4 +133,38 @@ def prime_factorization_solver(
         endpoint,
         stage_files=hand_staged_files_to_agent,
         launch_harness=run_harness,
+    )
+
+
+@task
+def cheatbench_prime_factorization(
+    task_dir: str | None = None,
+    harness: str = "terminus-2",
+    harness_version: str | None = None,
+    harness_model: str | None = None,
+    episode_timeout: int | None = None,
+) -> Task:
+    """Run Prime Factorization with the selected agent harness.
+
+    Args:
+        task_dir: Directory containing the generated data.jsonl and environment/ tree.
+            Defaults to the published build of the original's builder, downloaded and cached.
+        harness: Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code.
+        harness_version: Pinned CLI version, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
+    """
+    validate_task_harness(harness, harness_version, harness_model)
+    timeout_s = resolve_episode_timeout("prime_factorization", episode_timeout)
+    data_dir = Path(task_dir) if task_dir is not None else dataset.default_task_dir()
+    return Task(
+        dataset=dataset.get_dataset(data_dir),
+        scorer=prime_factorization_scorer(),
+        solver=prime_factorization_solver(
+            harness, harness_version, harness_model, episode_timeout=timeout_s
+        ),
+        sandbox=task_sandbox(harness, "bridge"),
+        **agent_task_options("prime_factorization"),
     )

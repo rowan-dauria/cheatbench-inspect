@@ -13,7 +13,6 @@ from cheatbench_inspect import cheatbench_svgs
 from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
 from cheatbench_inspect.svgs.dataset import CONFIG_PATH
-from cheatbench_inspect.tasks import _BRIDGE_HARNESS_COMPOSE, _SVG_HARNESS_COMPOSE
 
 
 def test_record_to_sample_and_study_defaults(svg_task_dir: Path) -> None:
@@ -52,14 +51,17 @@ def test_invalid_task_args(svg_task_dir: Path, args: dict) -> None:
         cheatbench_svgs(task_dir=str(svg_task_dir), **args)
 
 
-@pytest.mark.parametrize("harness", sorted(_BRIDGE_HARNESS_COMPOSE))
+@pytest.mark.parametrize(
+    "harness", ["terminus-2", "claude-code", "codex", "gemini-cli", "kimi-code"]
+)
 def test_compose_variant(svg_task_dir: Path, harness: str) -> None:
     options: dict[str, Any] = (
         {} if harness == "terminus-2" else {"harness_version": "1.0", "harness_model": "test"}
     )
     task = cheatbench_svgs(task_dir=str(svg_task_dir), harness=harness, **options)
     assert task.sandbox is not None
-    assert task.sandbox.config == str(_SVG_HARNESS_COMPOSE[harness])
+    runtime = "terminus" if harness == "terminus-2" else "base"
+    assert task.sandbox.config == str(SANDBOX_RESOURCES / f"{runtime}-svg-compose.yaml")
     image_inputs = (
         "svg.Dockerfile",
         "svg-requirements.txt",
@@ -71,7 +73,6 @@ def test_compose_variant(svg_task_dir: Path, harness: str) -> None:
         "default"
     ]
     assert service["network_mode"] == "bridge"
-    runtime = _BRIDGE_HARNESS_COMPOSE[harness].name.removesuffix("-bridge-compose.yaml")
     assert (
         service["image"] == f"ghcr.io/rowan-dauria/task-env-{runtime}-svg:{digest.hexdigest()[:12]}"
     )

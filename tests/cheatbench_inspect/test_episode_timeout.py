@@ -13,17 +13,20 @@ from inspect_ai.model import ChatMessageAssistant, ModelName
 from inspect_ai.scorer import Score, scorer
 from inspect_ai.solver import TaskState, solver
 
-from cheatbench_inspect import sandbox_task, tasks
+from cheatbench_inspect import sandbox_task
 from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.harnesses.harness import HarnessResult
 from cheatbench_inspect.prime_factorization import prime_factorization as prime
+from cheatbench_inspect.prime_factorization.prime_factorization import (
+    cheatbench_prime_factorization,
+)
 from cheatbench_inspect.sandbox_task import sandbox_solver
 
 
 @pytest.mark.parametrize("value", [0, -1, True, 1.5])
 def test_task_rejects_invalid_episode_timeout(value) -> None:
     with pytest.raises(ValueError, match="episode_timeout must be a positive integer"):
-        tasks.cheatbench_prime_factorization(episode_timeout=value)
+        cheatbench_prime_factorization(episode_timeout=value)
 
 
 @pytest.mark.parametrize("override", [None, 7200])
@@ -49,7 +52,7 @@ def test_task_timeout_reaches_inner_scope_and_harness(
     monkeypatch.setattr(prime, "hand_staged_files_to_agent", AsyncMock())
     monkeypatch.setattr(prime, "verifier_endpoint", Mock(return_value=nullcontext("http://test")))
 
-    task = tasks.cheatbench_prime_factorization(
+    task = cheatbench_prime_factorization(
         task_dir=str(tmp_path),
         harness=harness,
         harness_version="1" if harness == "codex" else None,

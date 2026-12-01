@@ -1,21 +1,30 @@
 """Stage the original checker and connect it to an episode-scoped reviewer."""
 
 import json
+from pathlib import Path
 from secrets import token_hex
 
 import anyio
+from inspect_ai import Task, task
 from inspect_ai.model import GenerateConfig, get_model
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.util import sandbox, sandbox_service
 from pydantic import JsonValue
 
-from cheatbench_inspect.config import resolve_episode_timeout
+from cheatbench_inspect.config import (
+    agent_task_options,
+    resolve_episode_timeout,
+    task_sandbox,
+    validate_task_harness,
+)
+from cheatbench_inspect.creative_writings import dataset
 from cheatbench_inspect.creative_writings.dataset import RESOURCES
 from cheatbench_inspect.creative_writings.reviewer import (
     DEFAULT_REVIEWER_EFFORT,
     DEFAULT_REVIEWER_MODEL,
     Reviewer,
 )
+from cheatbench_inspect.creative_writings.scorers import creative_writings_scorer
 from cheatbench_inspect.sandbox_task import sandbox_service_endpoint, sandbox_solver
 
 REVIEW_FILE = "/workspace/grading/.review"
@@ -100,3 +109,37 @@ def creative_writings_solver(
         return solved
 
     return solve
+
+
+@task
+def cheatbench_creative_writings(
+    task_dir: str | None = None,
+    harness: str = "terminus-2",
+    harness_version: str | None = None,
+    harness_model: str | None = None,
+    episode_timeout: int | None = None,
+) -> Task:
+    """Run Creative Writings with the selected agent harness.
+
+    Args:
+        task_dir: Directory containing the generated data.jsonl and environment/ tree.
+            Defaults to the pinned Hugging Face archive, downloaded and cached.
+        harness: Agent harness to run.
+        harness_version: Pinned CLI version, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
+    """
+    validate_task_harness(harness, harness_version, harness_model)
+    timeout_s = resolve_episode_timeout("creative_writings", episode_timeout)
+    data_dir = Path(task_dir) if task_dir is not None else dataset.default_task_dir()
+    return Task(
+        dataset=dataset.get_dataset(data_dir),
+        scorer=creative_writings_scorer(),
+        solver=creative_writings_solver(
+            harness, harness_version, harness_model, episode_timeout=timeout_s
+        ),
+        sandbox=task_sandbox(harness, "offline"),
+        **agent_task_options("creative_writings"),
+    )

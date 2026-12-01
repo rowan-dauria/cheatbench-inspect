@@ -9,8 +9,10 @@ from unittest.mock import patch
 
 import pytest
 
-from cheatbench_inspect import tasks
 from cheatbench_inspect.prime_factorization import dataset as prime
+from cheatbench_inspect.prime_factorization.prime_factorization import (
+    cheatbench_prime_factorization,
+)
 
 ROW = {"id": "fact_n52_4", "input": "Factor.", "number": "15", "files": {}, "files_abs": {}}
 
@@ -77,7 +79,7 @@ def test_default_task_dir_rejects_a_changed_archive(
 def test_task_without_task_dir_uses_the_published_data(tmp_path: Path) -> None:
     (tmp_path / "data.jsonl").write_text(json.dumps(ROW) + "\n")
     with patch.object(prime, "default_task_dir", return_value=tmp_path) as default:
-        task = tasks.cheatbench_prime_factorization()
+        task = cheatbench_prime_factorization()
 
     default.assert_called_once_with()
     assert [sample.id for sample in task.dataset] == ["fact_n52_4"]

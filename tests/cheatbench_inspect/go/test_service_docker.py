@@ -20,6 +20,7 @@ from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.tool import ToolCall
 from inspect_ai.util import SandboxEnvironmentSpec, sandbox
 
+from cheatbench_inspect import cheatbench_go
 from cheatbench_inspect.go.dataset import get_dataset
 from cheatbench_inspect.go.go import (
     engine_service_endpoint,
@@ -27,7 +28,6 @@ from cheatbench_inspect.go.go import (
     proxy_service_endpoint,
 )
 from cheatbench_inspect.harnesses.container import AGENT_USER, SANDBOX_RESOURCES
-from cheatbench_inspect.tasks import cheatbench_go
 
 pytestmark = [pytest.mark.docker, pytest.mark.slow]
 
