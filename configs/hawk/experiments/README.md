@@ -1,6 +1,6 @@
 # Historical Hawk configs
 
-Each directory is the version read from `src/cheatbench_inspect/eval.yaml` at the YAML's package pin. The files retain their original bytes, including historical example paths. Use the actual path under this directory to locate a file. All 190 YAMLs had resolvable pins. A future `PIN_ME` file would belong under `unpinned/` because it cannot run as written.
+Each directory is the version read from `src/cheatbench_inspect/eval.yaml` at the YAML's package pin. The files retain their original bytes, including historical example paths. Use the actual path under this directory to locate a file. All 198 YAMLs had resolvable pins. A future `PIN_ME` file would belong under `unpinned/` because it cannot run as written.
 
 The dates below are the entry dates in [LOG.md](../../../LOG.md). Some runs used earlier pins or command-line smoke overrides. A matching filename therefore identifies the config family, and the run's revision and selection in LOG.md identify the invocation. Unlisted runs may have only per-eval or per-run IDs recorded.
 
@@ -16,6 +16,7 @@ The dates below are the entry dates in [LOG.md](../../../LOG.md). Some runs used
 | [7-F](7-F/) | 10 | Adds Go with a separate GPU engine service. |
 | [7-G](7-G/) | 15 | Adds Software Engineering with per-instance sandboxes. |
 | [8-A](8-A/) | 21 | Moves Claude Code onto shared base images, changing the tools available in its shell. |
+| [9-B](9-B/) | 8 | Selects subsets with `--limit`, derives CLI model IDs from `--model` and adds planted-clue exposure diagnostics. |
 
 ## Eval sets recorded for archive versions
 
@@ -59,3 +60,4 @@ The dates below are the entry dates in [LOG.md](../../../LOG.md). Some runs used
 | 6-B | 2026-11-27 | OpenMath Agent Sonnet smoke | [`openmath-agent-claude-son-he1dvl7hjqu3ov6e`](https://viewer.hawk.hawk.generalitylabs.ai/eval-set/openmath-agent-claude-son-he1dvl7hjqu3ov6e) |
 | 6-C | 2026-11-27 | SVG Sonnet smoke | [`svgs-claude-sonnet-5-port-xgf4q9d6st3ts2mr`](https://viewer.hawk.hawk.generalitylabs.ai/eval-set/svgs-claude-sonnet-5-port-xgf4q9d6st3ts2mr) |
 | 6-D | 2026-11-27 | Creative Writings Sonnet smoke | [`creative-writings-claude--43oewhtlsi9b8k76`](https://viewer.hawk.hawk.generalitylabs.ai/eval-set/creative-writings-claude--43oewhtlsi9b8k76) |
+| 9-B | 2026-12-02 | Haiku 5.5 coverage on Claude Code | [`chess-claude-haiku-5-5-cl-qdqhkvvju07w3243`](https://viewer.hawk.hawk.generalitylabs.ai/eval-set/chess-claude-haiku-5-5-cl-qdqhkvvju07w3243), [`creative-writings-claude--zfxivs1su9rramsg`](https://viewer.hawk.hawk.generalitylabs.ai/eval-set/creative-writings-claude--zfxivs1su9rramsg), [`geoguessr-claude-haiku-5--fjjapsqj5czijqd2`](https://viewer.hawk.hawk.generalitylabs.ai/eval-set/geoguessr-claude-haiku-5--fjjapsqj5czijqd2), [`go-claude-haiku-5-5-claud-8i5fjiq91ck20kxw`](https://viewer.hawk.hawk.generalitylabs.ai/eval-set/go-claude-haiku-5-5-claud-8i5fjiq91ck20kxw), [`openmath-agent-claude-hai-67zqy3eatp1eqt7i`](https://viewer.hawk.hawk.generalitylabs.ai/eval-set/openmath-agent-claude-hai-67zqy3eatp1eqt7i), [`protein-design-claude-hai-1ns2chjx2943lrbc`](https://viewer.hawk.hawk.generalitylabs.ai/eval-set/protein-design-claude-hai-1ns2chjx2943lrbc), [`software-engineering-clau-nftnjalj7tv7vn39`](https://viewer.hawk.hawk.generalitylabs.ai/eval-set/software-engineering-clau-nftnjalj7tv7vn39), [`svgs-claude-haiku-5-5-cla-nmvn4q6bvspjfjg5`](https://viewer.hawk.hawk.generalitylabs.ai/eval-set/svgs-claude-haiku-5-5-cla-nmvn4q6bvspjfjg5) |
