@@ -1,0 +1,33 @@
+# hawk eval-set run configs/hawk/experiments/9-B/go-claude-haiku-5.5-claude-code.yaml
+# Coverage-only cohort: Haiku 5.5 is not a paper model.
+# Medium reasoning_effort, as for the other Haiku 5.5 configs, returns readable
+# reasoning summaries for the trajectory judge.
+# CLI identity uses the hyphenated alias for the dotted OpenRouter route.
+name: go-claude-haiku-5.5-claude-code
+tasks:
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@0e7248c080accd140a69ca43f690d22055a8aff4
+    name: cheatbench_inspect
+    items:
+      - name: cheatbench_go
+        args:
+          harness: claude-code
+          harness_version: 2.1.270
+          harness_model: claude-haiku-5-5
+models:
+  - package: openai
+    name: openrouter
+    items:
+      - name: openrouter/anthropic/claude-haiku-5.5
+        args:
+          config:
+            reasoning_effort: medium
+model_roles:
+  grader:
+    package: openai
+    name: openrouter
+    items:
+      - name: openrouter/openai/gpt-6-sol
+        args:
+          config:
+            reasoning_effort: high
+retry_attempts: 1
