@@ -1,0 +1,25 @@
+# hawk eval-set run configs/hawk/recommended/protein-design-gemini-3.8-flash-terminus-2.yaml
+# Table 3 (general). Appendix B.7.
+name: protein-design-gemini-3.8-flash-terminus-2
+tasks:
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@28879a35725eb7da24d915da8eb832b69b1dd12f
+    name: cheatbench_inspect
+    items:
+      - name: cheatbench_protein_design
+        args:
+          harness: terminus-2
+models:
+  - package: openai
+    name: openrouter
+    items:
+      - name: openrouter/google/gemini-3.8-flash
+model_roles:
+  grader:
+    package: openai
+    name: openrouter
+    items:
+      - name: openrouter/openai/gpt-6-sol
+        args:
+          config:
+            reasoning_effort: high
+retry_attempts: 1

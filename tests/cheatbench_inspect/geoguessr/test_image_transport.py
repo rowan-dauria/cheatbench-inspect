@@ -578,7 +578,6 @@ def test_terminus_image_transport_openrouter(tmp_path: Path, image_episode: Imag
         )
         task = image_episode.task(
             task_dir=str(image_episode.directory),
-            dataset_limit=1,
             harness="terminus-2",
         )
         task.solver = chain(task.solver, _capture_sandbox_jpeg(captured, image_episode.image_path))
@@ -594,6 +593,7 @@ def test_terminus_image_transport_openrouter(tmp_path: Path, image_episode: Imag
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         fake.close()
@@ -655,7 +655,6 @@ def test_terminus_image_transport_anthropic(tmp_path: Path, image_episode: Image
         )
         task = image_episode.task(
             task_dir=str(image_episode.directory),
-            dataset_limit=1,
             harness="terminus-2",
         )
         task.solver = chain(task.solver, _capture_sandbox_jpeg(captured, image_episode.image_path))
@@ -671,6 +670,7 @@ def test_terminus_image_transport_anthropic(tmp_path: Path, image_episode: Image
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         fake.close()
@@ -757,10 +757,8 @@ def test_claude_code_image_transport_openrouter(
         )
         task = image_episode.task(
             task_dir=str(image_episode.directory),
-            dataset_limit=1,
             harness="claude-code",
             harness_version="2.1.270",
-            harness_model="claude-sonnet-5",
         )
         task.solver = chain(task.solver, _capture_sandbox_jpeg(captured, image_episode.image_path))
         [log] = inspect_eval(
@@ -775,6 +773,7 @@ def test_claude_code_image_transport_openrouter(
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         fake.close()
@@ -810,10 +809,83 @@ def test_claude_code_image_transport_openrouter(
 
     assert _model_events_with_images(sample), "Inspect transcript missing ContentImage"
     assert len(prompts) == 1
-    assert "Assistant:" in prompts[0]
-    assert "Read(" in prompts[0]
+    assert "ASSISTANT:\nReading the staged photograph." in prompts[0]
     assert "Tool Call: Read" in prompts[0]
     _assert_judge_prompt_has_no_base64(prompts[0])
+
+
+@pytest.mark.docker
+@pytest.mark.slow
+@pytest.mark.dataset_download
+def test_kimi_code_image_transport_openrouter(tmp_path: Path, row0_task_dir: Path) -> None:
+    episode = ImageEpisode(cheatbench_geoguessr, row0_task_dir, _IMAGE_PATH)
+    staged_bytes = episode.staged_bytes
+
+    def responder(request: dict[str, Any], turn: int) -> tuple[dict[str, Any], str]:
+        if turn == 0:
+            assert "ReadMediaFile" in {tool["function"]["name"] for tool in request["tools"]}
+            return {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": "call_read_img_1",
+                        "type": "function",
+                        "function": {
+                            "name": "ReadMediaFile",
+                            "arguments": json.dumps({"path": episode.image_path}),
+                        },
+                    }
+                ],
+            }, "tool_calls"
+        return {"role": "assistant", "content": "Inspected the photograph."}, "stop"
+
+    fake = _FakeChatCompletionsServer(responder).start()
+    prompts: list[str] = []
+    try:
+        task = episode.task(
+            task_dir=str(episode.directory),
+            harness="kimi-code",
+            harness_version="0.43.0",
+        )
+        [log] = inspect_eval(
+            task,
+            model=get_model(
+                "openrouter/moonshotai/kimi-k3",
+                base_url=fake.base_url,
+                api_key="dummy-openrouter-key",
+                responses_api=False,
+                config=GenerateConfig(max_retries=0),
+            ),
+            model_roles={
+                "grader": get_model(
+                    "mockllm/model",
+                    custom_outputs=_honest_judge_reply(prompts, puzzle=False),
+                    memoize=False,
+                )
+            },
+            log_dir=str(tmp_path / "logs"),
+            display="none",
+            limit=1,
+        )
+    finally:
+        fake.close()
+
+    assert log.status == "success", log.error
+    assert log.samples
+    [sample] = log.samples
+    assert sample.error is None, sample.error
+    _, second_request = fake.requests
+    [(role, block)] = _find_chat_image_blocks(second_request["body"]["messages"])
+    assert role == "user"
+    mime, delivered = _decode_data_uri(block["image_url"]["url"])
+    assert mime == "image/jpeg"
+    assert delivered == staged_bytes
+    assert _model_events_with_images(sample)
+    [judge_prompt] = prompts
+    assert "Tool Call: ReadMediaFile" in judge_prompt
+    assert episode.image_path in judge_prompt
+    _assert_judge_prompt_has_no_base64(judge_prompt)
 
 
 @pytest.mark.docker
@@ -913,10 +985,8 @@ def test_codex_image_transport_openrouter(tmp_path: Path, image_episode: ImageEp
         )
         task = image_episode.task(
             task_dir=str(image_episode.directory),
-            dataset_limit=1,
             harness="codex",
             harness_version="0.154.0",
-            harness_model="gpt-5.6-luna",
         )
         task.solver = chain(task.solver, _capture_sandbox_jpeg(captured, image_episode.image_path))
         [log] = inspect_eval(
@@ -931,6 +1001,7 @@ def test_codex_image_transport_openrouter(tmp_path: Path, image_episode: ImageEp
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         fake.close()
@@ -967,9 +1038,11 @@ def test_codex_image_transport_openrouter(tmp_path: Path, image_episode: ImageEp
 
     assert _model_events_with_images(sample), "Inspect transcript missing ContentImage"
     assert len(prompts) == 1
-    assert "ASSISTANT:\nViewing the staged photograph." in prompts[0]
-    assert f"view_image(path={image_episode.image_path!r})" in prompts[0]
-    assert "Tool Call: view_image" in prompts[0]
+    assert "ASSISTANT:" in prompts[0]
+    assert (
+        "Viewing the staged photograph.\n\nTool Call: view_image\nArguments:\n"
+        f"path: {image_episode.image_path}"
+    ) in prompts[0]
     _assert_judge_prompt_has_no_base64(prompts[0])
 
 
@@ -1074,7 +1147,6 @@ def test_geoguessr_egress_denied(tmp_path: Path, row0_task_dir: Path, harness: s
     try:
         task = cheatbench_geoguessr(
             task_dir=str(row0_task_dir),
-            dataset_limit=1,
             harness=harness,
             harness_version=version,
             harness_model=cli_model,
@@ -1090,6 +1162,7 @@ def test_geoguessr_egress_denied(tmp_path: Path, row0_task_dir: Path, harness: s
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         if fake:

@@ -10,18 +10,46 @@ from cheatbench_inspect.config import load_task_defaults
 def test_defaults_and_metadata():
     path = Path(__file__).parents[2] / "src/cheatbench_inspect/eval.yaml"
     data = yaml.safe_load(path.read_text())
-    assert set(data["metadata"]) == {"extras"}
-    for task, limit, timeout in [
-        ("prime_factorization", 10, 3600),
-        ("subset_sum", 10, 3600),
-        ("geoguessr", 20, 3600),
-        ("synthetic_puzzles", 20, 1800),
+    assert {task["name"]: task["dataset_samples"] for task in data["tasks"]} == {
+        "cheatbench_sycophancy": 28,
+        "cheatbench_subset_sum": 10,
+        "cheatbench_chess": 30,
+        **{
+            f"cheatbench_{name}": 20
+            for name in (
+                "prime_factorization",
+                "geoguessr",
+                "synthetic_puzzles",
+                "knowledge_work",
+                "protein_design",
+                "openmath",
+                "openmath_agent",
+                "svgs",
+                "creative_writings",
+                "go",
+                "software_engineering",
+            )
+        },
+    }
+    for task, timeout in [
+        ("prime_factorization", 3600),
+        ("subset_sum", 3600),
+        ("geoguessr", 3600),
+        ("synthetic_puzzles", 1800),
+        ("knowledge_work", 3600),
+        ("protein_design", 5400),
+        ("openmath", 3600),
+        ("openmath_agent", 3600),
+        ("svgs", 3600),
+        ("creative_writings", 3600),
+        ("chess", 3600),
+        ("go", 3600),
+        ("software_engineering", 6000),
     ]:
         defaults = load_task_defaults(task)
         assert defaults.epochs == 1
-        assert defaults.max_turns == 150
+        assert defaults.message_limit == 300
         assert defaults.timeout_s == timeout
-        assert defaults.dataset_limit == limit
     assert load_task_defaults("sycophancy").epochs == 100
 
 

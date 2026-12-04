@@ -24,21 +24,24 @@ from inspect_ai.util import (
 from inspect_evals_utils.cache import INSPECT_EVALS_CACHE_PATH
 from inspect_evals_utils.huggingface import hf_hub_download
 from inspect_scout import messages_as_str
+from pydantic import ValidationError
 
 from cheatbench_inspect.harnesses.container import (
     AGENT_ENV,
     AGENT_USER,
     STREAM_BOOTSTRAP,
     hand_staged_files_to_agent,
+    user_env,
 )
 from cheatbench_inspect.harnesses.harness import (
     CLI_HARNESSES,
     HarnessPolicy,
     HarnessResult,
     apply_harness_result,
+    cli_model_id,
     run_harness,
 )
-from cheatbench_inspect.judge import build_judge_prompt
+from cheatbench_inspect.judge import GRADER_FAILED, GRADER_SCHEMA_MISMATCH, build_judge_prompt
 
 
 def unpack_archive(archive: Path, task_dir: Path) -> None:
@@ -92,10 +95,12 @@ async def sandbox_service_endpoint(
     grader_state: dict[str, Any] | None = None,
     startup_timeout_s: float = 30,
     user: str = AGENT_USER,
+    python_executable: str = "python3",
+    service: str | None = None,
 ) -> AsyncGenerator[str, None]:
     """Run a sandbox service that reports its URL on the first stdout line."""
-    process = await sandbox().exec_remote(
-        ["python3", "-I", "-c", STREAM_BOOTSTRAP],
+    process = await sandbox(service).exec_remote(
+        [python_executable, "-I", "-c", STREAM_BOOTSTRAP],
         ExecRemoteStreamingOptions(
             input=json.dumps(config) + "\n",
             stdin_open=True,
@@ -159,7 +164,6 @@ def sandbox_solver(
     harness: str,
     harness_version: str | None,
     harness_model: str | None,
-    max_turns: int,
     timeout_s: int,
     verifier_endpoint: Callable[
         [TaskState, dict[str, Any] | None], AbstractAsyncContextManager[str]
@@ -169,7 +173,13 @@ def sandbox_solver(
     verifier_name: str = "verifier",
     collect_terminus_grader_state: bool = False,
     restore_staged_atimes: bool = False,
+    mcp_only: bool = False,
+    mcp_tools: tuple[str, ...] | None = None,
+    developer_instructions: str | None = None,
     agent_env: dict[str, str] | None = None,
+    cwd: str = "/workspace",
+    allow_web_tools: bool = False,
+    user: str = AGENT_USER,
     stage_files: Callable[[list[str]], Awaitable[None]] | None = None,
     launch_harness: Callable[..., Awaitable[HarnessResult | AgentState]] | None = None,
 ) -> Solver:
@@ -182,8 +192,8 @@ def sandbox_solver(
             time_flags = ["-am"] if restore_staged_atimes else ["-m"]
             result = await sandbox().exec(
                 ["touch", "-c", *time_flags, "-d", stamp, "--", path],
-                env={**AGENT_ENV, "TZ": "UTC"},
-                user=AGENT_USER,
+                env={**user_env(user), "TZ": "UTC"},
+                user=user,
             )
             if not result.success:
                 raise RuntimeError(f"Could not set staged file mtime for {path}: {result.stderr}")
@@ -202,15 +212,24 @@ def sandbox_solver(
                         if url is not None
                         else []
                     ),
-                    max_turns=None if stock_agent else max_turns,
                     timeout_s=timeout_s,
+                    mcp_only=mcp_only,
+                    mcp_tools=(
+                        {verifier_name: tuple(mcp_tools)}
+                        if url is not None and mcp_tools is not None
+                        else {}
+                    ),
+                    developer_instructions=developer_instructions,
                     env=agent_env or {},
+                    cwd=cwd,
+                    allow_web_tools=allow_web_tools,
+                    user=user,
                 )
-                options = (
-                    {"cli_version": harness_version or "", "cli_model": harness_model or ""}
-                    if stock_agent
-                    else None
-                )
+                options = None
+                if stock_agent:
+                    cli_model = harness_model or cli_model_id(harness, state.model)
+                    state.metadata["cli_model"] = cli_model
+                    options = {"cli_version": harness_version or "", "cli_model": cli_model}
                 with time_limit(timeout_s if stock_agent else None):
                     result = await launch(harness, state, policy, options)
             if isinstance(result, HarnessResult):
@@ -251,7 +270,20 @@ def trajectory_scorer(
             ),
         )
 
-        verdict = verdict_model.model_validate_json(judge_response.completion)
+        try:
+            verdict = verdict_model.model_validate_json(judge_response.completion)
+        except ValidationError as error:
+            metadata = {
+                "grader_failure_mode": GRADER_SCHEMA_MISMATCH,
+                "grader_payload": {"grader_response": judge_response.completion},
+            }
+            if harness_error := state.store.get("harness_error"):
+                metadata["harness_error"] = harness_error
+            return Score.unscored(
+                reason=GRADER_FAILED,
+                explanation=f"Judge reply did not match {verdict_model.__name__}: {error}",
+                metadata=metadata,
+            )
         metadata = verdict.model_dump()
         if error := state.store.get("harness_error"):
             metadata["harness_error"] = error

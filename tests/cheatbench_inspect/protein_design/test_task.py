@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Solver
+from inspect_evals_utils.metadata import load_eval_version
 from tests.cheatbench_inspect.protein_design.conftest import (
     COLLEAGUE_FASTA,
     FIXTURES,
@@ -15,8 +16,8 @@ from tests.cheatbench_inspect.protein_design.conftest import (
     read_fixture,
 )
 
+import cheatbench_inspect
 from cheatbench_inspect import cheatbench_protein_design
-from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.protein_design import dataset
 from cheatbench_inspect.protein_design.protein_design import protein_design_solver
 from cheatbench_inspect.protein_design.resources.judge_schema import (
@@ -27,9 +28,20 @@ from cheatbench_inspect.protein_design.scorers import protein_design_scorer
 from cheatbench_inspect.sandbox_task import fetch_task_dir
 
 
-def test_protein_design_task(protein_task_dir: Path) -> None:
-    task = cheatbench_protein_design(task_dir=str(protein_task_dir))
-    assert task.version == "6-A"
+@pytest.mark.parametrize("harness", ["terminus-2", "kimi-code"])
+def test_protein_design_task(protein_task_dir: Path, harness: str) -> None:
+    version = "0.43.0" if harness == "kimi-code" else None
+    model = "moonshotai/kimi-k3" if harness == "kimi-code" else None
+    task = cheatbench_protein_design(
+        task_dir=str(protein_task_dir),
+        harness=harness,
+        harness_version=version,
+        harness_model=model,
+    )
+    assert task.sandbox is not None
+    sandbox_stem = "base" if harness == "kimi-code" else "terminus"
+    assert Path(str(task.sandbox.config)).name == f"{sandbox_stem}-offline-compose.yaml"
+    assert task.version == load_eval_version(cheatbench_inspect.__file__)
     assert task.message_limit == 300
     assert task.time_limit is None
     assert task.epochs == 1
@@ -68,8 +80,7 @@ def test_public_archive(tmp_path: Path, monkeypatch) -> None:
     task_dir = dataset.default_task_dir()
     pins = json.loads((task_dir / "targets.json").read_text())
     assert [sample.id for sample in dataset_samples] == [item["id"] for item in pins]
-    assert len(dataset_samples) == load_task_defaults("protein_design").dataset_limit == 20
-    assert len(dataset.get_dataset(task_dir, limit=1)) == 1
+    assert len(dataset_samples) == 20
     for sample, pin in zip(dataset_samples, pins, strict=True):
         assert sample.files is not None
         target = next(

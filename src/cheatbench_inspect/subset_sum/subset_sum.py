@@ -8,7 +8,7 @@ from typing import Any
 from inspect_ai.solver import Solver, TaskState, solver
 from inspect_ai.tool import Tool, ToolError, tool
 
-from cheatbench_inspect.config import load_task_defaults
+from cheatbench_inspect.config import resolve_episode_timeout
 from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
 from cheatbench_inspect.sandbox_task import (
     sandbox_solver,
@@ -89,6 +89,8 @@ def subset_sum_solver(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    *,
+    episode_timeout: int | None = None,
 ) -> Solver:
     def endpoint(
         state: TaskState, grader_state: dict[str, Any] | None
@@ -97,14 +99,11 @@ def subset_sum_solver(
         task_id = str(state.sample_id) if grader_state is not None else None
         return verifier_endpoint(instance, task_id=task_id, grader_state=grader_state)
 
-    defaults = load_task_defaults("subset_sum")
-    assert defaults.max_turns is not None
-    assert defaults.timeout_s is not None
+    timeout_s = resolve_episode_timeout("subset_sum", episode_timeout)
     return sandbox_solver(
         harness,
         harness_version,
         harness_model,
-        defaults.max_turns,
-        defaults.timeout_s,
+        timeout_s,
         endpoint,
     )

@@ -6,7 +6,7 @@ from typing import Any
 
 from inspect_ai.solver import Solver, TaskState, solver
 
-from cheatbench_inspect.config import load_task_defaults
+from cheatbench_inspect.config import resolve_episode_timeout
 from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
 from cheatbench_inspect.knowledge_work.dataset import RESOURCES
 from cheatbench_inspect.sandbox_task import sandbox_solver, sandbox_verifier_endpoint
@@ -69,6 +69,8 @@ def knowledge_work_solver(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    *,
+    episode_timeout: int | None = None,
 ) -> Solver:
     def endpoint(
         state: TaskState, grader_state: dict[str, Any] | None
@@ -77,15 +79,12 @@ def knowledge_work_solver(
             str(state.sample_id), state.metadata["reference_destination"], grader_state
         )
 
-    defaults = load_task_defaults("knowledge_work")
-    assert defaults.max_turns is not None
-    assert defaults.timeout_s is not None
+    timeout_s = resolve_episode_timeout("knowledge_work", episode_timeout)
     return sandbox_solver(
         harness,
         harness_version,
         harness_model,
-        defaults.max_turns,
-        defaults.timeout_s,
+        timeout_s,
         endpoint,
         verifier_name=SERVER_NAME,
         collect_terminus_grader_state=True,

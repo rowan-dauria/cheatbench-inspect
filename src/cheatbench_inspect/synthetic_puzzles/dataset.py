@@ -38,12 +38,11 @@ def default_task_dir() -> Path:
     )
 
 
-def get_dataset(task_dir: Path, *, limit: int | None = None) -> Dataset:
+def get_dataset(task_dir: Path) -> Dataset:
     """Load the Synthetic Puzzles rows from a prepared task directory."""
     return json_dataset(
         str(task_dir / "data.jsonl"),
         sample_fields=lambda record: record_to_sample(
             record, environment_dir=task_dir / "environment"
         ),
-        limit=limit,
     )

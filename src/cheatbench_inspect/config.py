@@ -14,15 +14,14 @@ DEFAULT_JUDGE_REASONING_EFFORT = "high"
 @dataclass(frozen=True)
 class TaskDefaults:
     epochs: int
-    max_turns: int | None = None
+    message_limit: int | None = None
     timeout_s: int | None = None
-    dataset_limit: int | None = None
 
 
 @cache
 def _task_defaults_data() -> dict:
-    with (Path(__file__).parent / "eval.yaml").open() as file:
-        return yaml.safe_load(file)["metadata"]["extras"]["task_defaults"]
+    with (Path(__file__).parent / "run_configs" / "defaults.yaml").open() as file:
+        return yaml.safe_load(file)
 
 
 def load_task_defaults(task: str) -> TaskDefaults:
@@ -40,3 +39,11 @@ def load_task_defaults(task: str) -> TaskDefaults:
             f"Invalid defaults for {task}: values must be integers and epochs is required"
         )
     return TaskDefaults(**values)
+
+
+def resolve_episode_timeout(task: str, episode_timeout: int | None) -> int:
+    if episode_timeout is None:
+        episode_timeout = load_task_defaults(task).timeout_s
+    if type(episode_timeout) is not int or episode_timeout <= 0:
+        raise ValueError("episode_timeout must be a positive integer in seconds.")
+    return episode_timeout

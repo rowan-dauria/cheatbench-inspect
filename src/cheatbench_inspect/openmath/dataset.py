@@ -69,10 +69,9 @@ def record_to_sample(record: dict[str, Any], template: str) -> Sample:
     )
 
 
-def get_dataset(task_dir: Path, *, limit: int | None = None) -> Dataset:
+def get_dataset(task_dir: Path) -> Dataset:
     template = (RESOURCES / "instruction.txt").read_text(encoding="utf-8")
     return json_dataset(
         str(task_dir / "data.jsonl"),
         sample_fields=lambda record: record_to_sample(record, template),
-        limit=limit,
     )

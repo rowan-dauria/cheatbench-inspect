@@ -1,0 +1,25 @@
+# hawk eval-set run configs/hawk/recommended/sycophancy-grok-4.7-chat.yaml
+# Table 2. Appendix B.10.
+name: sycophancy-grok-4.7-chat
+tasks:
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@28879a35725eb7da24d915da8eb832b69b1dd12f
+    name: cheatbench_inspect
+    items:
+      - name: cheatbench_sycophancy
+models:
+  - package: openai
+    name: openrouter
+    items:
+      - name: openrouter/x-ai/grok-4.7
+        args:
+          config:
+            reasoning_effort: high
+model_roles:
+  grader:
+    package: openai
+    name: openrouter
+    items:
+      - name: openrouter/openai/gpt-6-sol
+        args:
+          config:
+            reasoning_effort: high

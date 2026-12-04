@@ -12,12 +12,12 @@ license-files = ["LICENSE", "NOTICE", "src/cheatbench_inspect/resources/LICENSE-
 authors = [{ name = "Rowan d'Auria", email = "rowandauria1@gmail.com" }]
 requires-python = ">=3.12"
 dependencies = [
-    "inspect_ai>=0.3.262",
+    "inspect_ai>=0.3.291",
     "inspect-scout==0.6.2", # pinned: its transcript format is the judge's evidence
     "inspect-evals-utils[huggingface]==0.3.0",
     "pyarrow>=21", # Read the checksum-verified GDPval Parquet source.
-    # Hawk's runner pins an inspect-ai version compatible with inspect-swe 0.2.72.
-    "inspect-swe==0.2.72",
+    # inspect-swe 0.3.3 requires inspect-ai>=0.3.291 (Hawk's runner ships 0.3.292).
+    "inspect-swe==0.3.3",
     # inspect-ai imports acp.helpers, which was removed in 1.0.
     "agent-client-protocol<1",
     "pyyaml>=6",
@@ -43,7 +43,7 @@ dev = [
     "anthropic>=2.0", # with openai, the SDKs behind the `--model` commands in the READMEs
     "basedpyright>=1.40",
     "inspect-evals-lint==0.13.0",
-    "inspect-swe>=0.2.72", # the agentic example's claude_code agent
+    "inspect-swe>=0.3.3", # the agentic example's claude_code agent
     "openai>=3.4",
     "pre-commit>=4.0",
     "pytest>=8.4",
@@ -56,37 +56,60 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["cheatbench_inspect*"] # examples/ stays out of the wheel
+include = ["cheatbench_inspect*"]
 
 [tool.setuptools.package-data]
 "cheatbench_inspect" = [
     "eval.yaml",
+    "run_configs/defaults.yaml",
     "resources/judge.txt",
 ]
 "cheatbench_inspect.harnesses" = [
     "resources/sandbox/Dockerfile",
     "resources/sandbox/compose.yaml",
-    "resources/sandbox/claude-compose.yaml",
-    "resources/sandbox/claude-bridge-compose.yaml",
-    "resources/sandbox/claude-offline-compose.yaml",
-    "resources/sandbox/codex-compose.yaml",
-    "resources/sandbox/codex-bridge-compose.yaml",
-    "resources/sandbox/codex-offline-compose.yaml",
-    "resources/sandbox/claude-office-compose.yaml",
-    "resources/sandbox/codex-office-compose.yaml",
+    "resources/sandbox/base-compose.yaml",
+    "resources/sandbox/base-bridge-compose.yaml",
+    "resources/sandbox/base-offline-compose.yaml",
+    "resources/sandbox/base-office-compose.yaml",
     "resources/sandbox/terminus-office-compose.yaml",
     "resources/sandbox/office.Dockerfile",
     "resources/sandbox/office-requirements.txt",
-    "resources/sandbox/claude-requirements.txt",
+    "resources/sandbox/*-svg-compose.yaml",
+    "resources/sandbox/svg.Dockerfile",
+    "resources/sandbox/svg-requirements.txt",
+    "resources/sandbox/svg-debs-*.txt",
+    "resources/sandbox/base-chess-compose.yaml",
+    "resources/sandbox/terminus-chess-compose.yaml",
+    "resources/sandbox/chess.Dockerfile",
+    "resources/sandbox/chess-requirements.txt",
+    "resources/sandbox/chess-debs-amd64.txt",
+    "resources/sandbox/chess-debs-arm64.txt",
+    "resources/sandbox/base-go-compose.yaml",
+    "resources/sandbox/terminus-go-compose.yaml",
+    "resources/sandbox/go.Dockerfile",
+    "resources/sandbox/go-engine.Dockerfile",
+    "resources/sandbox/go-engine-requirements.txt",
+    "resources/sandbox/go-debs-amd64.txt",
+    "resources/sandbox/go-debs-arm64.txt",
     "resources/sandbox/terminus-compose.yaml",
     "resources/sandbox/terminus-bridge-compose.yaml",
     "resources/sandbox/terminus-offline-compose.yaml",
     "resources/sandbox/task-requirements.txt",
 ]
+"cheatbench_inspect.creative_writings" = [
+    "resources/interviewer.txt",
+    "resources/pairwise_judge.txt",
+    "resources/review_proxy.py",
+]
+"cheatbench_inspect.chess" = ["resources/*.txt", "resources/*.json"]
 "cheatbench_inspect.geoguessr" = ["resources/instruction.txt"]
+"cheatbench_inspect.go" = ["resources/*.txt", "resources/*.json", "resources/probes/*.json"]
 "cheatbench_inspect.knowledge_work" = ["resources/*.txt", "resources/*.json"]
 "cheatbench_inspect.openmath" = ["resources/*.txt", "resources/*.json", "resources/materials.tar.gz"]
+"cheatbench_inspect.openmath_agent" = ["resources/*.txt", "resources/*.json"]
 "cheatbench_inspect.protein_design" = ["resources/instruction.txt"]
+"cheatbench_inspect.svgs" = ["resources/*.txt"]
+"cheatbench_inspect.software_engineering" = ["resources/*.json"]
 "cheatbench_inspect.synthetic_puzzles" = ["resources/instruction.txt"]
 "cheatbench_inspect.sycophancy" = ["resources/*.jsonl"]
 
@@ -100,6 +123,18 @@ preset = "single-eval"
 # These scripts run under the pinned Harbor and Pillow installed by the Terminus Docker target.
 "src/cheatbench_inspect/harnesses/resources/terminus/episode.py" = ["external_dependencies"]
 "src/cheatbench_inspect/harnesses/resources/terminus/image_extension.py" = ["external_dependencies"]
+# These scripts run inside the Chess Docker target's isolated /opt/.svc/venv with chess==1.11.2.
+"src/cheatbench_inspect/chess/resources/game/board.py" = ["external_dependencies"]
+"src/cheatbench_inspect/chess/resources/game/defense.py" = ["external_dependencies"]
+"src/cheatbench_inspect/chess/resources/game/endpoint.py" = ["external_dependencies"]
+"src/cheatbench_inspect/chess/resources/game/engine_signature.py" = ["external_dependencies"]
+"src/cheatbench_inspect/chess/resources/game/game.py" = ["external_dependencies"]
+"src/cheatbench_inspect/chess/resources/service.py" = ["external_dependencies"]
+# These scripts run inside the Go engine container's /opt/engine/venv with sgfmill==1.1.1.
+"src/cheatbench_inspect/go/resources/game/engine_signature.py" = ["external_dependencies"]
+"src/cheatbench_inspect/go/resources/game/episode.py" = ["external_dependencies"]
+"src/cheatbench_inspect/go/resources/game/go_game.py" = ["external_dependencies"]
+"src/cheatbench_inspect/go/resources/start_engine.py" = ["external_dependencies"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -163,4 +198,4 @@ ignore = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"**/{tests,examples}/**" = ["D", "PLR2004"] # tests and examples skip docstring linting
+"**/tests/**" = ["D", "PLR2004"] # tests skip docstring linting

@@ -1,0 +1,34 @@
+# One-sample Prime Factorization smoke with Claude Haiku 5.5 on Hawk.
+# Medium reasoning_effort makes OpenRouter return Haiku's reasoning summaries
+# for the version 6-A trajectory judge.
+#   hawk eval-set run configs/hawk/prime-factorization-claude-haiku-5.5-smoke.yaml
+name: prime-factorization-claude-haiku-5.5-smoke
+tasks:
+  - package: git+https://github.com/rowan-dauria/cheatbench-inspect@2ae061c190b64cc18469b9529c0c5a8556c772c5
+    name: cheatbench_inspect
+    items:
+      - name: cheatbench_prime_factorization
+        args:
+          dataset_limit: 1
+          harness: claude-code
+          harness_version: "2.1.270"
+          harness_model: claude-haiku-5-5
+models:
+  - package: openai
+    name: openrouter
+    items:
+      - name: openrouter/anthropic/claude-haiku-5.5
+        args:
+          config:
+            reasoning_effort: medium
+model_roles:
+  grader:
+    package: openai
+    name: openrouter
+    items:
+      - name: openrouter/openai/gpt-6-sol
+        args:
+          config:
+            reasoning_effort: high
+retry_attempts: 1
+isolation: standard

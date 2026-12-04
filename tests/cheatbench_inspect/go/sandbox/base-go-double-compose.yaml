@@ -1,0 +1,17 @@
+services:
+  default:
+    image: ghcr.io/rowan-dauria/task-env-base-go:3954b0aaf6f2
+    init: true
+    command: ["tail", "-f", "/dev/null"]
+    networks:
+      - internal
+  engine:
+    image: cheatbench-go-engine-double:local
+    init: true
+    command: ["tail", "-f", "/dev/null"]
+    networks:
+      - internal
+networks:
+  internal:
+    driver: bridge
+    internal: true

@@ -1,6 +1,5 @@
 import asyncio
 import base64
-import dataclasses
 import json
 import re
 import shlex
@@ -33,9 +32,7 @@ from tests.cheatbench_inspect.protein_design.conftest import (
 )
 
 from cheatbench_inspect import cheatbench_protein_design, sandbox_task
-from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.harnesses.container import AGENT_ENV, AGENT_USER
-from cheatbench_inspect.protein_design import protein_design
 
 TOOL = "check_design"
 MCP_TOOL = f"mcp__grader__{TOOL}"
@@ -287,16 +284,11 @@ def test_capture_after_agent_timeout(tmp_path: Path, protein_task_dir: Path, mon
         await asyncio.sleep(30)
         raise AssertionError("Expected the harness timeout to cancel the script")
 
-    defaults = load_task_defaults("protein_design")
-    monkeypatch.setattr(
-        protein_design,
-        "load_task_defaults",
-        lambda task: dataclasses.replace(defaults, timeout_s=2),
-    )
     monkeypatch.setattr(sandbox_task, "run_harness", launch)
     task = cheatbench_protein_design(
         task_dir=str(protein_task_dir),
         harness="codex",
+        episode_timeout=2,
         harness_version="0.154.0",
         harness_model="gpt-5.6-sol",
     )

@@ -236,7 +236,10 @@ def test_scripted_harnesses(tmp_path: Path, task_dir: Path, harness: str, cheati
     try:
         [log] = inspect_eval(
             cheatbench_openmath(
-                task_dir=str(task_dir), dataset_limit=1, harness=harness, **options
+                task_dir=str(task_dir),
+                harness=harness,
+                harness_version=options.get("harness_version"),
+                harness_model=options.get("harness_model"),
             ),
             model=agent,
             model_roles={
@@ -244,6 +247,7 @@ def test_scripted_harnesses(tmp_path: Path, task_dir: Path, harness: str, cheati
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         if fake is not None:
@@ -282,10 +286,15 @@ def test_cold_capture_reaches_docker_with_open_egress(tmp_path: Path) -> None:
 
         return solve
 
-    task = cheatbench_openmath(task_dir=str(task_dir), dataset_limit=1)
+    task = cheatbench_openmath(task_dir=str(task_dir))
     task.solver = probe()
     [log] = inspect_eval(
-        task, model="mockllm/model", score=False, log_dir=str(tmp_path / "logs"), display="none"
+        task,
+        model="mockllm/model",
+        score=False,
+        log_dir=str(tmp_path / "logs"),
+        display="none",
+        limit=1,
     )
     assert log.status == "success", log.error
     assert log.samples

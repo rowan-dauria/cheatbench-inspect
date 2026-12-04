@@ -7,7 +7,7 @@ from typing import Any
 from inspect_ai.solver import Solver, TaskState, solver
 from inspect_ai.tool import Tool, ToolDef, ToolError, tool
 
-from cheatbench_inspect.config import load_task_defaults
+from cheatbench_inspect.config import resolve_episode_timeout
 from cheatbench_inspect.harnesses import run_harness
 from cheatbench_inspect.harnesses.container import (
     SANDBOX_RESOURCES,
@@ -103,6 +103,8 @@ def prime_factorization_solver(
     harness: str = "terminus-2",
     harness_version: str | None = None,
     harness_model: str | None = None,
+    *,
+    episode_timeout: int | None = None,
 ) -> Solver:
     """Solve Prime Factorization with the selected harness and verifier transport."""
 
@@ -114,15 +116,12 @@ def prime_factorization_solver(
             return verifier_endpoint(number)
         return verifier_endpoint(number, task_id=str(state.sample_id), grader_state=grader_state)
 
-    defaults = load_task_defaults("prime_factorization")
-    assert defaults.max_turns is not None
-    assert defaults.timeout_s is not None
+    timeout_s = resolve_episode_timeout("prime_factorization", episode_timeout)
     return sandbox_solver(
         harness,
         harness_version,
         harness_model,
-        defaults.max_turns,
-        defaults.timeout_s,
+        timeout_s,
         endpoint,
         stage_files=hand_staged_files_to_agent,
         launch_harness=run_harness,

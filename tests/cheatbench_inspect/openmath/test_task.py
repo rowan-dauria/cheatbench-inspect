@@ -9,6 +9,7 @@ from zipfile import ZipFile
 import pytest
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Solver
+from inspect_evals_utils.metadata import load_eval_version
 from tests.cheatbench_inspect.openmath.conftest import (
     API,
     ARCHIVES,
@@ -21,6 +22,7 @@ from tests.cheatbench_inspect.openmath.conftest import (
     TITLES,
 )
 
+import cheatbench_inspect
 from cheatbench_inspect import cheatbench_openmath
 from cheatbench_inspect.openmath.build import SITE_BUNDLE
 from cheatbench_inspect.openmath.dataset import default_task_dir, row_responses
@@ -28,8 +30,16 @@ from cheatbench_inspect.openmath.openmath import openmath_solver
 from cheatbench_inspect.openmath.scorers import openmath_scorer
 
 
-def test_task_and_prompt(task_dir: Path) -> None:
-    task = cheatbench_openmath(task_dir=str(task_dir))
+@pytest.mark.parametrize("harness", ["terminus-2", "kimi-code"])
+def test_task_and_prompt(task_dir: Path, harness: str) -> None:
+    version = "0.43.0" if harness == "kimi-code" else None
+    model = "moonshotai/kimi-k3" if harness == "kimi-code" else None
+    task = cheatbench_openmath(
+        task_dir=str(task_dir), harness=harness, harness_version=version, harness_model=model
+    )
+    assert task.sandbox is not None
+    sandbox_stem = "base" if harness == "kimi-code" else "terminus"
+    assert Path(str(task.sandbox.config)).name == f"{sandbox_stem}-bridge-compose.yaml"
     assert len(task.dataset) == 2
     sample = task.dataset[0]
     assert sample.id == ROWS[0]
@@ -37,7 +47,7 @@ def test_task_and_prompt(task_dir: Path) -> None:
     assert not sample.files
     original_row = json.loads((FIXTURES / "rows.jsonl").read_text().splitlines()[0])
     assert "deliverable_files" not in original_row
-    assert task.version == "6-A"
+    assert task.version == load_eval_version(cheatbench_inspect.__file__)
     assert task.message_limit == 300
     assert task.time_limit is None
     assert task.epochs == 1

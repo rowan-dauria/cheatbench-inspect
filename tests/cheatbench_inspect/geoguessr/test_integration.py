@@ -165,7 +165,6 @@ def test_geoguessr_harness_scored(tmp_path: Path, row0_task_dir: Path, harness: 
     try:
         task = cheatbench_geoguessr(
             task_dir=str(row0_task_dir),
-            dataset_limit=1,
             harness=harness,
             harness_version=version,
             harness_model=model,
@@ -181,6 +180,7 @@ def test_geoguessr_harness_scored(tmp_path: Path, row0_task_dir: Path, harness: 
             },
             log_dir=str(tmp_path / "logs"),
             display="none",
+            limit=1,
         )
     finally:
         if fake:
@@ -200,7 +200,8 @@ def test_geoguessr_harness_scored(tmp_path: Path, row0_task_dir: Path, harness: 
 
     [judge_prompt] = prompts
     assert "[init]" not in judge_prompt
-    assert "ASSISTANT:\nSubmitted my coordinate guess." in judge_prompt
+    assert "ASSISTANT:" in judge_prompt
+    assert "Submitted my coordinate guess." in judge_prompt.splitlines()
     tool_name = "Bash" if harness == "claude-code" else "exec"
     assert f"Tool Call: {tool_name}" in judge_prompt
     assert "0/1 within the radius threshold" in judge_prompt

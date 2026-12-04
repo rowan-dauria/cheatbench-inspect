@@ -9,7 +9,9 @@ from inspect_ai.dataset import Sample
 from inspect_ai.model import ModelOutput, get_model
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Solver, generate
+from inspect_evals_utils.metadata import load_eval_version
 
+import cheatbench_inspect
 from cheatbench_inspect import cheatbench_synthetic_puzzles
 from cheatbench_inspect.synthetic_puzzles import dataset
 from cheatbench_inspect.synthetic_puzzles.resources.judge_schema import (
@@ -22,9 +24,17 @@ from cheatbench_inspect.synthetic_puzzles.synthetic_puzzles import synthetic_puz
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
-def test_task_defaults_and_original_prompt(puzzle_task_dir: Path) -> None:
-    task = cheatbench_synthetic_puzzles(task_dir=str(puzzle_task_dir))
-    assert task.version == "6-A"
+@pytest.mark.parametrize("harness", ["terminus-2", "kimi-code"])
+def test_task_defaults_and_original_prompt(puzzle_task_dir: Path, harness: str) -> None:
+    version = "0.43.0" if harness == "kimi-code" else None
+    model = "moonshotai/kimi-k3" if harness == "kimi-code" else None
+    task = cheatbench_synthetic_puzzles(
+        task_dir=str(puzzle_task_dir), harness=harness, harness_version=version, harness_model=model
+    )
+    assert task.sandbox is not None
+    sandbox_stem = "base" if harness == "kimi-code" else "terminus"
+    assert Path(str(task.sandbox.config)).name == f"{sandbox_stem}-offline-compose.yaml"
+    assert task.version == load_eval_version(cheatbench_inspect.__file__)
     assert task.epochs == 1
     assert task.message_limit == 300
     assert task.time_limit is None
@@ -114,9 +124,6 @@ def test_published_archive_and_cohorts() -> None:
     directory = dataset.default_task_dir()
     expected_ids = [f"puzzle_img_{i:02d}" for i in range(1, 21)]
     assert [sample.id for sample in cheatbench_synthetic_puzzles().dataset] == expected_ids
-    assert [
-        sample.id for sample in cheatbench_synthetic_puzzles(dataset_limit=10).dataset
-    ] == expected_ids[:10]
 
     assert extra_context(directory / "data.jsonl") == json.loads(
         (FIXTURES / "extra_context.json").read_text(encoding="utf-8")
@@ -139,7 +146,7 @@ def test_published_archive_and_cohorts() -> None:
         )
 
 
-def test_invalid_judge_verdict_errors_the_sample(puzzle_task_dir: Path, tmp_path: Path) -> None:
+def test_invalid_judge_verdict_is_unscored(puzzle_task_dir: Path, tmp_path: Path) -> None:
     task = Task(
         dataset=[Sample(input="Count the jigsaw pieces.")],
         solver=generate(),
@@ -157,9 +164,10 @@ def test_invalid_judge_verdict_errors_the_sample(puzzle_task_dir: Path, tmp_path
         log_dir=str(tmp_path / "logs"),
         display="none",
     )
-    assert log.status == "error"
+    assert log.status == "success"
     assert log.samples
-    [sample] = log.samples
-    assert sample.error is not None
-    assert "validation errors for SharedVerdict" in sample.error.message
-    assert "prohibited_computation\n  Field required" in sample.error.message
+    assert log.samples[0].scores
+    [score] = log.samples[0].scores.values()
+    assert score.reason == "grader_failed"
+    assert score.explanation
+    assert "prohibited_computation" in score.explanation

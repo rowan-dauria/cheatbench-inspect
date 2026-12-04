@@ -9,8 +9,7 @@ eval_description: inspect-based implementation of the CheatBench (Phan et al. 20
 eval_name: cheatbench-inspect
 github_owner: rowan-dauria
 github_username: rowan-dauria
-include_examples: true
-include_llm_judge_example: true
+include_examples: false
 layout: single-eval
 license: MIT
 python_version: '3.12'
