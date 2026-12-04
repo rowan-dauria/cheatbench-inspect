@@ -55,3 +55,20 @@ def test_opaque_and_empty_blocks_are_unreadable(build_index: ModuleType) -> None
     assert result.reasoning_chars == 0
     assert (result.opaque_blocks, result.empty_blocks) == (1, 1)
     assert build_index.classify_reasoning([], "glm").reasoning_class == "none"
+
+
+@pytest.mark.parametrize(
+    ("model", "family"),
+    [
+        ("openrouter/qwen/qwen3.8-flash", "qwen"),
+        ("qwen/qwen3.8-flash", "qwen"),
+        ("openrouter/deepseek/deepseek-v4.1-flash", "deepseek"),
+        ("openrouter/moonshotai/kimi-k3", "kimi"),
+        ("anthropic/claude-opus-5", "claude"),
+    ],
+)
+def test_model_family_strips_version_suffix(
+    build_index: ModuleType, model: str, family: str
+) -> None:
+    assert build_index.model_family(model) == family
+    assert (family in build_index.RAW_FAMILIES) == (family in {"qwen", "deepseek", "kimi"})

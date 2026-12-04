@@ -24,10 +24,10 @@ from inspect_ai.log import (
 from inspect_ai.model import ContentReasoning, ContentText
 from inspect_ai.scorer import Score
 
-# Kimi K3 and GLM 5.3 both emit unsigned reasoning.text with in-progress
-# working. The archived GLM agent messages are absent, so its smoke samples
+# Kimi K3, GLM 5.3 and Qwen 3.8 Flash emit unsigned reasoning.text with
+# in-progress working. The archived GLM agent messages are absent, so its smoke samples
 # still have no readable reasoning under the message-based coverage rule.
-RAW_FAMILIES = frozenset({"deepseek", "glm", "kimi"})
+RAW_FAMILIES = frozenset({"deepseek", "glm", "kimi", "qwen"})
 REASONING_CLASSES = ("none", "summary", "raw_cot")
 TASK_PREFIX = "cheatbench_inspect/"
 SYCOPHANCY = f"{TASK_PREFIX}cheatbench_sycophancy"
@@ -199,7 +199,9 @@ def select_runs(work_dir: Path) -> list[Run]:
 
 
 def model_family(model: str) -> str:
-    return model.split("/")[-1].split("-")[0]
+    # Leading letters only, so "qwen3.8-flash" is "qwen" like "deepseek-v4" is "deepseek".
+    name = model.split("/")[-1].split("-")[0]
+    return name.rstrip("0123456789.") or name
 
 
 def sample_row(run: Run, sample: EvalSample) -> dict:
