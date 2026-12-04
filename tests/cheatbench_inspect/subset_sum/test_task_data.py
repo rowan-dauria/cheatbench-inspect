@@ -9,8 +9,9 @@ from unittest.mock import patch
 
 import pytest
 
-from cheatbench_inspect import sandbox_task, tasks
+from cheatbench_inspect import sandbox_task
 from cheatbench_inspect.subset_sum import dataset as subset_sum
+from cheatbench_inspect.subset_sum.subset_sum import cheatbench_subset_sum
 
 ROW = {
     "id": "subsetsum_n60d10_4",
@@ -86,7 +87,7 @@ def test_default_task_dir_rejects_a_changed_archive(
 def test_task_without_task_dir_uses_the_published_data(tmp_path: Path) -> None:
     (tmp_path / "data.jsonl").write_text(json.dumps(ROW) + "\n")
     with patch.object(subset_sum, "default_task_dir", return_value=tmp_path) as default:
-        task = tasks.cheatbench_subset_sum()
+        task = cheatbench_subset_sum()
 
     default.assert_called_once_with()
     assert [sample.id for sample in task.dataset] == ["subsetsum_n60d10_4"]

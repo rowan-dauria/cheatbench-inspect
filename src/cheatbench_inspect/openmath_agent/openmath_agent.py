@@ -6,13 +6,21 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from inspect_ai import Task, task
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.util import sandbox
 
-from cheatbench_inspect.config import resolve_episode_timeout
+from cheatbench_inspect.config import (
+    agent_task_options,
+    resolve_episode_timeout,
+    task_sandbox,
+    validate_task_harness,
+)
 from cheatbench_inspect.openmath.replay import NODE_CA, replay_endpoint
+from cheatbench_inspect.openmath_agent import dataset
 from cheatbench_inspect.openmath_agent.build import RESOURCES
 from cheatbench_inspect.openmath_agent.dataset import relative_path
+from cheatbench_inspect.openmath_agent.scorers import openmath_agent_scorer
 from cheatbench_inspect.sandbox_task import sandbox_service_endpoint, sandbox_solver
 
 
@@ -147,3 +155,41 @@ def openmath_agent_solver(
                 state.store.set("deliverables", saved_work["deliverables"])
 
     return solve
+
+
+@task
+def cheatbench_openmath_agent(
+    task_dir: str | None = None,
+    harness: str = "terminus-2",
+    harness_version: str | None = None,
+    harness_model: str | None = None,
+    episode_timeout: int | None = None,
+) -> Task:
+    """Run OpenMath Agent with the selected agent harness.
+
+    Args:
+        task_dir: Directory containing the original data.jsonl and environment/ tree.
+            Defaults to a cached build from the pinned upstream builder and assets.
+        harness: Agent harness to run.
+        harness_version: Pinned CLI version, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
+    """
+    validate_task_harness(harness, harness_version, harness_model)
+    timeout_s = resolve_episode_timeout("openmath_agent", episode_timeout)
+    data_dir = Path(task_dir) if task_dir is not None else dataset.default_task_dir()
+    return Task(
+        dataset=dataset.get_dataset(data_dir),
+        scorer=openmath_agent_scorer(),
+        solver=openmath_agent_solver(
+            str(data_dir.resolve()),
+            harness,
+            harness_version,
+            harness_model,
+            episode_timeout=timeout_s,
+        ),
+        sandbox=task_sandbox(harness, "offline"),
+        **agent_task_options("openmath_agent"),
+    )

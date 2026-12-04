@@ -241,7 +241,7 @@ def test_result_stores_all_evidence() -> None:
 
 
 def test_unknown_task_harness() -> None:
-    from cheatbench_inspect.tasks import cheatbench_prime_factorization
+    from cheatbench_inspect import cheatbench_prime_factorization
 
     with pytest.raises(ValueError, match="terminus-2"):
         cheatbench_prime_factorization(harness="nope")

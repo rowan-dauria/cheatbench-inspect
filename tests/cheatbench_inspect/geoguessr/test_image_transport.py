@@ -37,8 +37,8 @@ from tests.cheatbench_inspect.harnesses.codex_test_support import (
     scripted_turns,
 )
 
+from cheatbench_inspect import cheatbench_geoguessr, cheatbench_synthetic_puzzles
 from cheatbench_inspect.synthetic_puzzles.dataset import default_task_dir as puzzle_dataset_dir
-from cheatbench_inspect.tasks import cheatbench_geoguessr, cheatbench_synthetic_puzzles
 
 _IMAGE_ID = "31fee33fbdbd6b87"
 _IMAGE_PATH = f"/workspace/image/{_IMAGE_ID}.jpg"

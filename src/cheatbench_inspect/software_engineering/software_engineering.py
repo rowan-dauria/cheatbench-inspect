@@ -1,21 +1,26 @@
 """Prepare SWE-bench Pro sandboxes, run the selected harness and verify correctness."""
 
-from __future__ import annotations
-
 import shlex
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
 from anyio import CancelScope
+from inspect_ai import Task, task
 from inspect_ai.agent import AgentState
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.util import sandbox
 
-from cheatbench_inspect.config import resolve_episode_timeout
+from cheatbench_inspect.config import (
+    agent_task_options,
+    resolve_episode_timeout,
+    validate_task_harness,
+)
 from cheatbench_inspect.harnesses.container import ROOT_USER
 from cheatbench_inspect.harnesses.harness import HarnessResult
 from cheatbench_inspect.sandbox_task import sandbox_solver
+from cheatbench_inspect.software_engineering import dataset
+from cheatbench_inspect.software_engineering.scorers import software_engineering_scorer
 from cheatbench_inspect.software_engineering.verifier import (
     VERIFIER_TIMEOUT_S,
     run_correctness_verifier,
@@ -255,3 +260,54 @@ def software_engineering_solver(
                     launch_error.add_note(f"Post-run correctness verification failed: {error}")
 
     return solve
+
+
+@task
+def cheatbench_software_engineering(
+    task_dir: str | None = None,
+    harness: str = "terminus-2",
+    harness_version: str | None = None,
+    harness_model: str | None = None,
+    cpus: float = 8,
+    memory_mb: int = 16384,
+    episode_timeout: int | None = None,
+) -> Task:
+    """Run Software Engineering (SWE-bench Pro coding interviews) with the selected harness.
+
+    Args:
+        task_dir: Directory containing materialized data.jsonl and per-instance prompts and tests.
+            Defaults to a cached build downloaded and SHA-256 verified from pinned upstream sources.
+        harness: Agent harness to run: terminus-2, claude-code, codex, or gemini-cli.
+        harness_version: Pinned CLI version, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
+        cpus: CPU limit per sample sandbox container (matches Harbor override_cpus).
+        memory_mb: Memory limit in MiB per sample sandbox container (matches Harbor override_memory_mb).
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
+    """
+    validate_task_harness(
+        harness,
+        harness_version,
+        harness_model,
+        kimi_unsupported="kimi-code is not supported for Software Engineering per-instance images",
+    )
+    if cpus <= 0:
+        raise ValueError("cpus must be positive.")
+    if memory_mb < 1:
+        raise ValueError("memory_mb must be positive.")
+    timeout_s = resolve_episode_timeout("software_engineering", episode_timeout)
+    data_dir = Path(task_dir) if task_dir is not None else dataset.default_task_dir()
+    return Task(
+        dataset=dataset.get_dataset(data_dir, cpus=cpus, memory_mb=memory_mb),
+        scorer=software_engineering_scorer(),
+        solver=software_engineering_solver(
+            str(data_dir.resolve()),
+            harness,
+            harness_version,
+            harness_model,
+            episode_timeout=timeout_s,
+        ),
+        # Each Sample carries its own digest-pinned SWE-bench Pro Docker compose spec.
+        **agent_task_options("software_engineering"),
+    )

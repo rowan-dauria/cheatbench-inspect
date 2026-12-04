@@ -11,10 +11,10 @@ import yaml
 from inspect_evals_utils.metadata import load_eval_version
 
 import cheatbench_inspect
+from cheatbench_inspect import cheatbench_chess
 from cheatbench_inspect.chess import dataset as chess_dataset
 from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
-from cheatbench_inspect.tasks import cheatbench_chess
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ROOT = Path(__file__).resolve().parents[3]

@@ -23,10 +23,10 @@ import cheatbench_inspect.harnesses.claude_code as claude_mod
 import cheatbench_inspect.harnesses.codex as codex_mod
 import cheatbench_inspect.harnesses.gemini_cli as gemini_mod
 import cheatbench_inspect.harnesses.terminus as terminus_mod
-from cheatbench_inspect import cheatbench_software_engineering, tasks
 from cheatbench_inspect.harnesses.harness import HarnessPolicy
 from cheatbench_inspect.software_engineering.scorers import software_engineering_scorer
 from cheatbench_inspect.software_engineering.software_engineering import (
+    cheatbench_software_engineering,
     software_engineering_solver,
 )
 
@@ -65,9 +65,7 @@ def _write_fake_task_dir(root: Path, count: int = 2) -> Path:
 
 
 def test_task_exports_defaults_and_harness_validation(tmp_path: Path) -> None:
-    assert (
-        cheatbench_inspect.cheatbench_software_engineering is tasks.cheatbench_software_engineering
-    )
+    assert cheatbench_inspect.cheatbench_software_engineering is cheatbench_software_engineering
     assert "cheatbench_software_engineering" in cheatbench_inspect.__all__
 
     task_dir = _write_fake_task_dir(tmp_path, count=3)

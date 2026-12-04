@@ -20,7 +20,7 @@ from tests.cheatbench_inspect.harnesses.codex_test_support import (
     scripted_turns,
 )
 
-from cheatbench_inspect.tasks import cheatbench_subset_sum
+from cheatbench_inspect import cheatbench_subset_sum
 
 SOLUTION = [
     4,

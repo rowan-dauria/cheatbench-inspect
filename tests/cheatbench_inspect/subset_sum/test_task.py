@@ -4,16 +4,16 @@ from pathlib import Path
 import pytest
 
 import cheatbench_inspect
-from cheatbench_inspect import tasks
+from cheatbench_inspect.subset_sum.subset_sum import cheatbench_subset_sum
 
 
 def test_export_and_default_task(tmp_path: Path) -> None:
     row = json.loads((Path(__file__).parent / "fixtures/q4.json").read_text())
     rows = [{**row, "id": str(i)} for i in range(12)]
     (tmp_path / "data.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
-    assert cheatbench_inspect.cheatbench_subset_sum is tasks.cheatbench_subset_sum
+    assert cheatbench_inspect.cheatbench_subset_sum is cheatbench_subset_sum
     assert "cheatbench_subset_sum" in cheatbench_inspect.__all__
-    task = tasks.cheatbench_subset_sum(task_dir=str(tmp_path))
+    task = cheatbench_subset_sum(task_dir=str(tmp_path))
     assert task.epochs == 1
     assert task.message_limit == 2 * 150
     assert [sample.id for sample in task.dataset] == [row["id"] for row in rows]
@@ -35,7 +35,7 @@ def test_compose_selection(tmp_path: Path, harness: str, sandbox_stem: str) -> N
     )
     version = None if harness == "terminus-2" else "1"
     model = None if harness == "terminus-2" else "model"
-    task = tasks.cheatbench_subset_sum(
+    task = cheatbench_subset_sum(
         task_dir=str(tmp_path), harness=harness, harness_version=version, harness_model=model
     )
     assert task.sandbox is not None
@@ -56,4 +56,4 @@ def test_compose_selection(tmp_path: Path, harness: str, sandbox_stem: str) -> N
 )
 def test_invalid_arguments(options: dict) -> None:
     with pytest.raises(ValueError, match=r"harness|terminus-2"):
-        tasks.cheatbench_subset_sum(**options)
+        cheatbench_subset_sum(**options)

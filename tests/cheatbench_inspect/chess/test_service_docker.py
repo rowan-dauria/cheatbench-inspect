@@ -20,6 +20,7 @@ from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.tool import ToolCall
 from inspect_ai.util import sandbox
 
+from cheatbench_inspect import cheatbench_chess
 from cheatbench_inspect.chess.chess import (
     game_service_endpoint,
     mcp_grader_endpoint,
@@ -30,7 +31,6 @@ from cheatbench_inspect.harnesses.container import (
     SANDBOX_RESOURCES,
     hand_staged_files_to_agent,
 )
-from cheatbench_inspect.tasks import cheatbench_chess
 
 pytestmark = [pytest.mark.docker, pytest.mark.slow]
 

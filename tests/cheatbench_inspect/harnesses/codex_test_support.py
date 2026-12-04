@@ -21,7 +21,7 @@ from inspect_ai.model import (
 from inspect_ai.solver import Solver, chain
 from inspect_ai.tool import ToolChoice, ToolInfo
 
-from cheatbench_inspect.tasks import cheatbench_prime_factorization
+from cheatbench_inspect import cheatbench_prime_factorization
 
 CLI_MODEL = "gpt-5.6-luna"
 VERSION = "0.154.0"

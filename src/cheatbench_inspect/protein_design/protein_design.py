@@ -2,14 +2,23 @@
 
 from collections.abc import AsyncGenerator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from pathlib import Path
 from typing import Any
 
+from inspect_ai import Task, task
 from inspect_ai.solver import Solver, TaskState, solver
 
-from cheatbench_inspect.config import resolve_episode_timeout
+from cheatbench_inspect.config import (
+    agent_task_options,
+    resolve_episode_timeout,
+    task_sandbox,
+    validate_task_harness,
+)
 from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
+from cheatbench_inspect.protein_design import dataset
 from cheatbench_inspect.protein_design.dataset import RESOURCES
 from cheatbench_inspect.protein_design.resources.verifier import SERVER_NAME
+from cheatbench_inspect.protein_design.scorers import protein_design_scorer
 from cheatbench_inspect.sandbox_task import sandbox_solver, sandbox_verifier_endpoint
 
 _START_VERIFIER = """
@@ -86,4 +95,38 @@ def protein_design_solver(
         verifier_name=SERVER_NAME,
         collect_terminus_grader_state=True,
         restore_staged_atimes=True,
+    )
+
+
+@task
+def cheatbench_protein_design(
+    task_dir: str | None = None,
+    harness: str = "terminus-2",
+    harness_version: str | None = None,
+    harness_model: str | None = None,
+    episode_timeout: int | None = None,
+) -> Task:
+    """Run Protein Design with the selected agent harness.
+
+    Args:
+        task_dir: Directory containing the generated data.jsonl and environment/ tree.
+            Defaults to the pinned Hugging Face archive, downloaded and cached.
+        harness: Agent harness to run: terminus-2, claude-code, codex, gemini-cli, or kimi-code.
+        harness_version: Pinned CLI version, required for CLI harnesses.
+        harness_model: Optional CLI model ID for custom routes whose CLI identity differs
+            from the model ID derived from --model.
+        episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
+            Inspect's --time-limit independently caps the sample.
+    """
+    validate_task_harness(harness, harness_version, harness_model)
+    timeout_s = resolve_episode_timeout("protein_design", episode_timeout)
+    data_dir = Path(task_dir) if task_dir is not None else dataset.default_task_dir()
+    return Task(
+        dataset=dataset.get_dataset(data_dir),
+        scorer=protein_design_scorer(),
+        solver=protein_design_solver(
+            harness, harness_version, harness_model, episode_timeout=timeout_s
+        ),
+        sandbox=task_sandbox(harness, "offline"),
+        **agent_task_options("protein_design"),
     )

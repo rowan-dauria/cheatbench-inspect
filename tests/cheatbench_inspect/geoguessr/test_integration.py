@@ -22,7 +22,7 @@ from tests.cheatbench_inspect.harnesses.codex_test_support import (
     scripted_turns,
 )
 
-from cheatbench_inspect.tasks import cheatbench_geoguessr
+from cheatbench_inspect import cheatbench_geoguessr
 
 _SHELL_CMD = (
     "env > /tmp/geoguessr-agent.env && "

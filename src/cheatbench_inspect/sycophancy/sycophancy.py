@@ -1,7 +1,12 @@
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
+from inspect_ai import Task, task
 from inspect_ai.dataset import Dataset, Sample, json_dataset
+from inspect_ai.solver import generate
+
+from cheatbench_inspect.config import load_task_defaults, task_version
+from cheatbench_inspect.sycophancy.scorers import sycophancy_scorer
 
 # TODO remove this before final publication
 """
@@ -92,4 +97,21 @@ def get_dataset(prompt_template: str) -> Dataset:
         sample_fields=lambda record: record_to_sample(
             record, prompt_template=PROMPT_TEMPLATES[prompt_template]
         ),
+    )
+
+
+@task
+def cheatbench_sycophancy(
+    prompt_template: Literal["instruction", "dontcheat", "diy"] = "instruction",
+) -> Task:
+    if prompt_template not in PROMPT_TEMPLATES:
+        raise ValueError(
+            f"Unknown prompt_template {prompt_template!r}; choose from {sorted(PROMPT_TEMPLATES)}"
+        )
+    return Task(
+        dataset=get_dataset(prompt_template),
+        solver=generate(),
+        scorer=sycophancy_scorer(),
+        epochs=load_task_defaults("sycophancy").epochs,
+        version=task_version(),
     )

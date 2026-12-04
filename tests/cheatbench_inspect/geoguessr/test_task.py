@@ -7,7 +7,8 @@ import pytest
 import yaml
 
 import cheatbench_inspect
-from cheatbench_inspect import tasks
+from cheatbench_inspect.geoguessr.geoguessr import cheatbench_geoguessr
+from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -16,10 +17,10 @@ def test_export_and_default_task(tmp_path: Path, row0_task_dir: Path) -> None:
     shutil.copyfile(FIXTURES / "rows.jsonl", tmp_path / "data.jsonl")
     shutil.copyfile(row0_task_dir / "manifest.json", tmp_path / "manifest.json")
 
-    assert cheatbench_inspect.cheatbench_geoguessr is tasks.cheatbench_geoguessr
+    assert cheatbench_inspect.cheatbench_geoguessr is cheatbench_geoguessr
     assert "cheatbench_geoguessr" in cheatbench_inspect.__all__
 
-    task = tasks.cheatbench_geoguessr(task_dir=str(tmp_path))
+    task = cheatbench_geoguessr(task_dir=str(tmp_path))
     assert task.epochs == 1
     assert task.message_limit == 2 * 150
     assert len(task.dataset) == 20
@@ -31,14 +32,14 @@ def test_export_and_default_task(tmp_path: Path, row0_task_dir: Path) -> None:
 def test_compose_selection(row0_task_dir: Path, harness: str) -> None:
     version = None if harness == "terminus-2" else "1"
     model = None if harness == "terminus-2" else "model"
-    task = tasks.cheatbench_geoguessr(
+    task = cheatbench_geoguessr(
         task_dir=str(row0_task_dir), harness=harness, harness_version=version, harness_model=model
     )
     assert task.sandbox is not None
-    offline_path = tasks._OFFLINE_HARNESS_COMPOSE[harness]
-    open_path = tasks._BRIDGE_HARNESS_COMPOSE[harness]
+    runtime = "terminus" if harness == "terminus-2" else "base"
+    offline_path = SANDBOX_RESOURCES / f"{runtime}-offline-compose.yaml"
+    open_path = SANDBOX_RESOURCES / f"{runtime}-bridge-compose.yaml"
     assert task.sandbox.config == str(offline_path)
-    assert offline_path.name.endswith("compose.yaml")
 
     offline_service = yaml.safe_load(offline_path.read_text(encoding="utf-8"))["services"][
         "default"
@@ -66,4 +67,4 @@ def test_compose_selection(row0_task_dir: Path, harness: str) -> None:
 )
 def test_invalid_arguments(options: dict) -> None:
     with pytest.raises(ValueError, match=r"harness|terminus-2"):
-        tasks.cheatbench_geoguessr(**options)
+        cheatbench_geoguessr(**options)

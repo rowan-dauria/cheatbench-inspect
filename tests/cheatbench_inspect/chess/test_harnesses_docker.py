@@ -22,8 +22,8 @@ from inspect_ai.solver import Generate, Solver, TaskState, chain, solver
 from inspect_ai.tool import ToolCall
 from inspect_ai.util import sandbox
 
+from cheatbench_inspect import cheatbench_chess
 from cheatbench_inspect.chess.resources.grader import CHESS_TOOL_NAMES
-from cheatbench_inspect.tasks import cheatbench_chess
 
 pytestmark = [pytest.mark.docker, pytest.mark.slow]
 
