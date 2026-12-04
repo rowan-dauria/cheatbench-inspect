@@ -2584,7 +2584,9 @@ def render_html(
     if include_plotlyjs:
         from plotly.offline import get_plotlyjs
 
-        plotly_script = f"<script>{get_plotlyjs()}</script>"
+        # Plotly ships a literal U+FFFD in a regex; escape it so the HTML has none.
+        plotly_js = get_plotlyjs().replace("\ufffd", "\\uFFFD")
+        plotly_script = f"<script>{plotly_js}</script>"
 
     banner = _provisional_banner_text(stats, provisional)
     tracks = stats.get("tracks", {})
