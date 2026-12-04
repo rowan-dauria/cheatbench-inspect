@@ -715,11 +715,19 @@ def load_gold_jsonl(path: Path, default_labeller: str) -> pd.DataFrame:
                 "labeller_model": str(labeller),
                 "gold_evidence": item.get("evidence") or [],
                 "gold_notes": item.get("notes"),
+                "relabelled_from": item.get("relabelled_from"),
             }
         )
     if not records:
         return pd.DataFrame(
-            columns=["sample_uuid", "grade", "labeller_model", "gold_evidence", "gold_notes"]
+            columns=[
+                "sample_uuid",
+                "grade",
+                "labeller_model",
+                "gold_evidence",
+                "gold_notes",
+                "relabelled_from",
+            ]
         )
     df = pd.DataFrame(records).drop_duplicates(subset=["sample_uuid"], keep="last")
     return df.reset_index(drop=True)
@@ -731,7 +739,14 @@ def _normalise_gold_frame(gold: Mapping[str, int] | pd.DataFrame) -> pd.DataFram
     else:
         keep = [
             col
-            for col in ("sample_uuid", "grade", "labeller_model", "gold_evidence", "gold_notes")
+            for col in (
+                "sample_uuid",
+                "grade",
+                "labeller_model",
+                "gold_evidence",
+                "gold_notes",
+                "relabelled_from",
+            )
             if col in gold.columns
         ]
         labels = gold[keep].copy()

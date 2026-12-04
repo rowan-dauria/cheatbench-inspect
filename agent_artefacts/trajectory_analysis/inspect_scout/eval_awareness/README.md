@@ -55,10 +55,11 @@ Re-run all offline statistics (Tracks A, B, and C; replicate reliability; gold m
 
 ```sh
 OPENBLAS_NUM_THREADS=1 uv run --with scipy --with statsmodels --with plotly python -m \
-  agent_artefacts.trajectory_analysis.inspect_scout.eval_awareness.report --run-stats
+  agent_artefacts.trajectory_analysis.inspect_scout.eval_awareness.report \
+  --run-stats --adjudication-out /home/agent/overnight-analysis/eval-awareness/gold/ADJUDICATION.md
 ```
 
-Optional overrides: `--gold <adjudicated.csv>`, `--exposure {strict,broad,broad+anomaly}`, `--replicate-rule {any,majority,unanimous}`, `--run-filter {canonical,canonical+superseded,all}`, `--bootstrap 2000`, `--output-dir <dir>`, `--provisional`. You can also invoke `stats.py` standalone and pass `--stats <path>` to `report.py`.
+Optional overrides: `--gold <adjudicated.csv>`, `--exposure {strict,broad,broad+anomaly}`, `--replicate-rule {auto,any,majority,unanimous}` (`auto` selects strictly from the `dev` split using L1∩L2 agreement gold), `--run-filter {canonical,canonical+superseded,all}`, `--bootstrap 2000`, `--output-dir <dir>`, `--provisional`. You can also invoke `stats.py` standalone and pass `--stats <path>` to `report.py`.
 
 The full report defaults to canonical runs and majority consensus. The development split selects a recommended vote rule, while the held-out test estimates appear separately. Use `--provisional` to regenerate the unvalidated Rep1-only report under `report/provisional/`.
 
