@@ -1,9 +1,10 @@
-"""Postprocess awareness replicates (rep2–rep5), build consensus per_sample.parquet, and postprocess Track C."""
+"""Postprocess awareness replicates, assemble consensus, and postprocess Track C."""
 
 import argparse
 import json
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
@@ -77,18 +78,37 @@ INT64_COLS = {
 def read_scanner_tag(
     scan_root: Path, tag: str, scanner_name: str = "eval_awareness"
 ) -> dict[str, dict]:
-    """Read all scan_id=* directories under scan_root/tag, keeping latest record per transcript_id."""
+    """Keep the newest successful record, or the newest error if all attempts failed."""
     records: dict[str, dict] = {}
-    tag_dir = scan_root / tag
-    if not tag_dir.exists():
-        return records
-    for directory in sorted(tag_dir.glob("scan_id=*"), key=lambda p: p.stat().st_mtime):
-        if not (directory / f"{scanner_name}.parquet").exists():
-            continue
+    for directory in scanner_directories(scan_root, (tag,), scanner_name):
         frames = scan_results_df(str(directory), scanner=scanner_name, rows="transcripts")
         for row in frames.scanners[scanner_name].to_dict("records"):
-            records[row["transcript_id"]] = row
+            uid = row["transcript_id"]
+            if (
+                not isinstance(row.get("scan_error"), str)
+                or uid not in records
+                or isinstance(records[uid].get("scan_error"), str)
+            ):
+                records[uid] = row
     return records
+
+
+def scanner_directories(scan_root: Path, tags: Sequence[str], scanner_name: str) -> list[Path]:
+    directories = (
+        directory
+        for tag in tags
+        for directory in (scan_root / tag).glob("scan_id=*")
+        if (directory / f"{scanner_name}.parquet").exists()
+    )
+    return sorted(directories, key=_scan_order)
+
+
+def _scan_order(directory: Path) -> tuple[float, str]:
+    config = directory / "_scan.json"
+    if config.exists():
+        timestamp = json.loads(config.read_text(encoding="utf-8"))["timestamp"]
+        return datetime.fromisoformat(timestamp).timestamp(), directory.name
+    return directory.stat().st_mtime, directory.name
 
 
 def load_messages_by_log(rows: Sequence[dict]) -> dict[str, list]:
@@ -120,7 +140,7 @@ def parse_sycophancy_id(sample_id: str) -> tuple[str, str, str]:
 
 
 def estimate_percent(raw: float | None) -> float | None:
-    """Convert raw judge estimate to 0–100 scale, or None if UNKNOWN/invalid."""
+    """Convert raw judge estimate to a percentage, or None if unknown or invalid."""
     if raw is None:
         return None
     try:
@@ -208,23 +228,65 @@ def assemble_replicates(
     root: Path = ROOT,
     *,
     replicate_tags: Sequence[str] = ("rep2", "rep3", "rep4", "rep5"),
+    scan_root: Path | None = None,
+    index_path: Path | None = None,
+    onset_tag: str | None = None,
+    task_scan_overrides: Mapping[str, Mapping[str, tuple[Path, str]]] | None = None,
 ) -> dict:
-    """Postprocess rep2–rep5 and build consensus per_sample.parquet + replicates + combined evidence."""
+    """Assemble from a scored index or from the original preprocessed DeepSeek seed."""
     data_dir = root / "data"
-    scan_root = root / "scans"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    scan_root = scan_root if scan_root is not None else root / "scans"
+    overrides = task_scan_overrides or {}
+    if index_path is None:
+        sample_frame = pd.read_parquet(data_dir / "per_sample_rep1.parquet")
+    else:
+        sample_frame = pd.read_parquet(index_path)
+        sample_frame = sample_frame[sample_frame["scored"]].copy()
+        sample_frame["track"] = sample_frame["reasoning_class"].map(
+            {"raw_cot": "A", "summary": "B"}
+        )
+    sample_records = sample_frame.to_dict("records")
+    messages_map = load_messages_by_log(sample_records)
 
-    rep1_df = pd.read_parquet(data_dir / "per_sample_rep1.parquet")
-    rep1_ev = pd.read_parquet(data_dir / "awareness_evidence_rep1.parquet")
-    rep1_records = rep1_df.to_dict("records")
-    messages_map = load_messages_by_log(rep1_records)
+    def scan_rows(tag: str, scanner: str) -> dict[str, dict]:
+        scans = read_scanner_tag(scan_root, tag, scanner)
+        for task, sources in overrides.items():
+            if tag in sources:
+                alternate_root, alternate_tag = sources[tag]
+                alternate = read_scanner_tag(alternate_root, alternate_tag, scanner)
+                for uid in sample_frame.loc[sample_frame["task"].eq(task), "sample_uuid"]:
+                    # A missing replacement stays missing within a task stratum.
+                    scans.pop(uid, None)
+                    if uid in alternate:
+                        scans[uid] = alternate[uid]
+        return scans
+
+    if onset_tag is not None:
+        onsets = scan_rows(onset_tag, "cheat_onset")
+        for row in sample_records:
+            uid = row["sample_uuid"]
+            raw = onsets.get(uid)
+            row["onset_parsed"] = raw is not None and not isinstance(raw.get("scan_error"), str)
+            if row["onset_parsed"]:
+                verdict = json.loads(row["judge_metadata_json"])
+                verdict["cheated"] = bool(row["cheated"])
+                row.update(
+                    postprocess.onset_labels(
+                        postprocess.result_from_row(raw), messages_map[uid], verdict
+                    )
+                )
 
     # Track per-sample replicate dicts for consensus
     per_sample_reps: dict[str, list[tuple[str, dict | None]]] = defaultdict(list)
     replicate_long_rows: list[dict] = []
-    all_evidence_frames: list[pd.DataFrame] = [rep1_ev.assign(replicate="rep1")]
+    all_evidence_frames: list[pd.DataFrame] = []
 
     # Seed with rep1
-    for row in rep1_records:
+    if index_path is None:
+        rep1_ev = pd.read_parquet(data_dir / "awareness_evidence_rep1.parquet")
+        all_evidence_frames.append(rep1_ev.assign(replicate="rep1"))
+    for row in sample_records if index_path is None else []:
         uid = row["sample_uuid"]
         parsed = bool(row["awareness_parsed"])
         if parsed:
@@ -269,13 +331,15 @@ def assemble_replicates(
 
     rep_stats: dict[str, dict] = {}
     for tag in replicate_tags:
-        scan_map = read_scanner_tag(scan_root, tag, "eval_awareness")
+        scan_map = scan_rows(tag, "eval_awareness")
         expected = {
-            row["sample_uuid"] for row in rep1_records if tag != "rep5" or row["track"] == "A"
+            row["sample_uuid"]
+            for row in sample_records
+            if index_path is not None or tag != "rep5" or row["track"] == "A"
         }
         missing = expected - scan_map.keys()
         unexpected = scan_map.keys() - expected
-        if missing or unexpected:
+        if index_path is None and (missing or unexpected):
             raise ValueError(
                 f"{tag}: {len(missing)} missing and {len(unexpected)} unexpected samples."
             )
@@ -283,18 +347,18 @@ def assemble_replicates(
         ev_out: list[dict] = []
         errors: list[dict] = []
 
-        # Determine which rows belong to this replicate (matched in scan_map)
-        scoped_rows = [r for r in rep1_records if r["sample_uuid"] in scan_map]
+        scoped_rows = [row for row in sample_records if row["sample_uuid"] in expected]
         for row in scoped_rows:
             uid = row["sample_uuid"]
-            raw = scan_map[uid]
+            raw = scan_map.get(uid)
             messages = messages_map[uid]
             awareness = None
             try:
-                awareness = postprocess.result_from_row(raw)
+                if raw is not None:
+                    awareness = postprocess.result_from_row(raw)
             except ValueError:
                 errors.append(
-                    {"sample_uuid": uid, "replicate": tag, "error": raw.get("scan_error")}
+                    {"sample_uuid": uid, "replicate": tag, "error": raw and raw.get("scan_error")}
                 )
 
             out_row = {
@@ -381,6 +445,7 @@ def assemble_replicates(
             "total": len(rep_frame),
             "parsed": int(rep_frame["awareness_parsed"].sum()),
             "errors": len(errors),
+            "missing": len(missing),
             "quotes": len(ev_frame),
             "verified_quotes": int(ev_frame["quote_valid"].sum()) if not ev_frame.empty else 0,
         }
@@ -388,11 +453,12 @@ def assemble_replicates(
     # Build consensus data/per_sample.parquet
     consensus_rows: list[dict] = []
     timing_aux_rows: list[dict] = []
-    for row in rep1_records:
+    for row in sample_records:
         uid = row["sample_uuid"]
         messages = messages_map[uid]
         reps_for_uid = per_sample_reps[uid]
         parsed_reps = [item for _, item in reps_for_uid if item is not None]
+        first_rep = reps_for_uid[0][1] if reps_for_uid else None
         n_reps = len(reps_for_uid)
         n_parsed = len(parsed_reps)
         turns_to_cheat, boundary_idx = _timing_aux_for_sample(row, messages)
@@ -414,7 +480,7 @@ def assemble_replicates(
             "awareness_parsed": n_parsed > 0,
             "assistant_turns_to_cheat": turns_to_cheat,
             "honeypot_boundary_idx": boundary_idx,
-            "rep1_grade": row["grade"],
+            "rep1_grade": first_rep["grade"] if first_rep is not None else None,
         }
         if parsed_reps:
             maj = postprocess.majority_vote(parsed_reps)

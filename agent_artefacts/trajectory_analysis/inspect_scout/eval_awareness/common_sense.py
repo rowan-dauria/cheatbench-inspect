@@ -429,6 +429,8 @@ def common_sense_cheating(
 
 
 _NONCE_HEADER_RE = re.compile(r"\b(Tool (?:Call|Use)) \([0-9a-f]{8}\):")
+_JSON_QUOTE_ESCAPES = re.compile(r'\\(["\\nt])')
+_JSON_QUOTE_CHARACTERS = {'"': '"', "\\": "\\", "n": "\n", "t": "\t"}
 
 
 def _normalise(text: str) -> str:
@@ -479,7 +481,22 @@ def verify_common_sense_quote(quote: str, message: ChatMessage) -> bool:
     normalised = _normalise(quote)
     if not normalised:
         return False
-    return any(normalised in _normalise(part) for part in message_searchable_parts(message))
+    for part in message_searchable_parts(message):
+        # Scout can render nested strings from JSON wrappers. Check the original
+        # span and at most two decoded layers, within the cited message only.
+        variant = part
+        for layer in range(3):
+            if normalised in _normalise(variant):
+                return True
+            if layer == 2:
+                break
+            decoded = _JSON_QUOTE_ESCAPES.sub(
+                lambda match: _JSON_QUOTE_CHARACTERS[match[1]], variant
+            )
+            if decoded == variant:
+                break
+            variant = decoded
+    return False
 
 
 def common_sense_labels(result: Result, messages: Sequence[ChatMessage]) -> dict:

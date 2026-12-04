@@ -3,7 +3,7 @@ import json
 import math
 import sys
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -692,3 +692,36 @@ def test_gold_in_progress_ignores_only_unfinished_line(
     labels.write_text('{"sample_uuid":"a","grade":2}\n{"sample_uuid":\n')
     with pytest.raises(ValueError, match="Expecting value"):
         stats.load_gold_jsonl(labels, "default")
+
+
+def test_read_scanner_tag_prefers_latest_success(
+    stats_modules: dict[str, ModuleType], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asm = stats_modules["assemble"]
+    batches = {
+        "scan_id=a": [
+            {"transcript_id": "updated", "scan_error": None, "value": "original"},
+            {"transcript_id": "retried", "scan_error": "first failure"},
+        ],
+        "scan_id=b": [
+            {"transcript_id": "updated", "scan_error": None, "value": "update"},
+            {"transcript_id": "retried", "scan_error": "second failure"},
+        ],
+        "scan_id=c": [{"transcript_id": "updated", "scan_error": "late failure"}],
+    }
+    for day, batch in enumerate(batches, start=1):
+        directory = tmp_path / "test" / batch
+        directory.mkdir(parents=True)
+        (directory / "_scan.json").write_text(
+            json.dumps({"timestamp": f"2026-01-0{day}T00:00:00+00:00"})
+        )
+        (directory / "eval_awareness.parquet").touch()
+
+    def scan_results(location: str, *, scanner: str, rows: str) -> SimpleNamespace:
+        assert rows == "transcripts"
+        return SimpleNamespace(scanners={scanner: pd.DataFrame(batches[Path(location).name])})
+
+    monkeypatch.setattr(asm, "scan_results_df", scan_results)
+    records = asm.read_scanner_tag(tmp_path, "test")
+    assert records["updated"]["value"] == "update"
+    assert records["retried"]["scan_error"] == "second failure"
