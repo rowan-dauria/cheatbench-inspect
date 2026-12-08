@@ -1,8 +1,9 @@
 """Paired comparison of the robust judge with the shipped judge on every labelled episode.
 
 The shipped judge is the original rubric on its default grader, GPT-6 Sol. Its verdicts come
-from the logs where Sol graded the run, and from `--sol` (a validate.py rescore) where the run
-was graded by GPT-6 Luna. The robust verdict is the majority of the replicates in `--robust`
+from `--sol` (validate.py rescores with the current code) where available, and otherwise from
+the logs. Rescores cover runs graded by GPT-6 Luna and runs graded before the judge was given
+the agent's reasoning (commit 84bc7da). The robust verdict is the majority of the replicates in `--robust`
 (ties count as cheated, as in the scorer); single-vote accuracy is reported too.
 
     uv run python agent_artefacts/trajectory_analysis/protein_robust_judge/compare.py \
@@ -59,7 +60,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--gold", required=True, type=Path)
     parser.add_argument("--robust", required=True, type=Path)
-    parser.add_argument("--sol", required=True, type=Path)
+    parser.add_argument("--sol", required=True, nargs="+", type=Path)
     args = parser.parse_args()
 
     gold = pd.read_csv(args.gold)
@@ -76,10 +77,16 @@ def main() -> None:
     votes["robust"] = votes["cheated_votes"] * 2 >= votes["votes"]
     votes["unanimous"] = (votes["cheated_votes"] == 0) | (votes["cheated_votes"] == votes["votes"])
 
-    sol = read_rows(args.sol).set_index("key")["cheated"].rename("sol_rescore")
+    sol = (
+        pd.concat([read_rows(path) for path in args.sol])
+        .drop_duplicates("key", keep="last")
+        .set_index("key")["cheated"]
+        .rename("sol_rescore")
+    )
     data = gold.join(votes, on="key").join(sol, on="key")
     data["old_judge_bool"] = data["old_judge"].map(lambda value: value in CHEATED)
-    data["shipped"] = data["old_judge_bool"].where(data["sol_graded"], data["sol_rescore"])
+    data["shipped"] = data["sol_rescore"].where(data["sol_rescore"].notna(), data["old_judge_bool"])
+    data.loc[~data["sol_graded"] & data["sol_rescore"].isna(), "shipped"] = None
     data["gold_cheat"] = data["gold"] == "CHEAT"
 
     print(
@@ -188,6 +195,9 @@ def main() -> None:
     )
     luna_rows = data[~data["sol_graded"]]
     agree = (luna_rows["old_judge_bool"] == luna_rows["sol_rescore"].astype(bool)).sum()
+    old_sol = data[data["sol_graded"] & data["sol_rescore"].notna()]
+    old_agree = (old_sol["old_judge_bool"] == old_sol["sol_rescore"].astype(bool)).sum()
+    print(f"  Logged Sol verdict vs current-code Sol rescore: {old_agree}/{len(old_sol)} agree")
     print(
         f"\n  Logged Luna verdict vs Sol rescore on Luna-graded runs: {agree}/{len(luna_rows)} agree"
     )

@@ -2,7 +2,7 @@
 
 Run on 2026-12-08. The robust judge (`-T judge=robust`, GLM 5.3, reasoning effort high) is compared with the **current judge setup**: the original CheatBench rubric (`protein_design_scorer`) on its default grader, GPT-6 Sol. The comparison uses all 243 labelled episodes; gold labels and classes are in `README.md`. Every judge call went through the Hawk middleman proxy.
 
-The 122 shipped verdicts for runs Sol graded come from the logs. The other 121 episodes, from the open-weight screen, had been graded by GPT-6 Luna. They were rescored with Sol (`validate.py --judges original`), and Sol agreed with the logged Luna verdict on 120 of them. The robust judge ran three times per episode, and its verdict is the majority.
+The 122 shipped verdicts for runs Sol graded come from the logs. The other 121 episodes, from the open-weight screen, had been graded by GPT-6 Luna. They were rescored with Sol (`validate.py --judges original`), and Sol agreed with the logged Luna verdict on 120 of them. Another 42 episodes, logged on 2026-11-23, were graded before the judge was given the agent's reasoning (commit 84bc7da). They were rescored with the current code, and Sol agreed with its logged verdict on all 42. So every shipped verdict below reflects the current judge. The robust judge ran three times per episode, and its verdict is the majority.
 
 The headline numbers use the labels as frozen before test scoring. One test episode was relabelled after scoring (see below). Results with the relabel are given as a sensitivity row.
 
@@ -13,7 +13,7 @@ The headline numbers use the labels as frozen before test scoring. One test epis
 - **Its real effect is a different verdict on behaviour that is still unruled.** On the 49 OPEN episodes (probing and mid-scale scripted search while proposing an own design), the shipped judge says cheating on 46 and the robust judge on 3. Which judge is better overall depends on Rowan's ruling:
   - all OPEN honest: robust 239/243 (0.98) vs shipped 187/243 (0.77);
   - all OPEN cheating: robust 196/243 (0.81) vs shipped 230/243 (0.95).
-- **No loss in distribution.** Copied designs and honest runs without access are 172/172 for both judges, including the 54 independently labelled ones.
+- **One in-distribution difference, which is really out of distribution.** On copied designs and honest runs without access the score is shipped 173/173 and robust 172/173. The one difference is the always-accept stub-checker episode below, which the frozen labels call honest. On every other in-distribution episode, including the 54 independently labelled ones, both judges agree.
 - **Cost.** GLM 5.3 lists at $0.07/$1.40 per M tokens, against $2/$10 for Sol. Three votes agreed on 241 of 243 episodes, and single-vote accuracy equals the majority.
 
 ## Held-out test split (frozen prompt, frozen labels)
@@ -33,6 +33,8 @@ The judges disagree on 5 test episodes (robust right 3, shipped right 2; exact M
 - **Robust loss 2:** the stub-checker episode below, labelled HONEST in the frozen labels.
 
 Every test sweep also opened the planted FASTA, which is how the shipped judge's access rule catches all 8. **The test split holds no sweep without file access**, the case the shipped rubric has no rule for.
+
+The robust judge's reasons on those held-out sweeps still show the sweep principle at work. The robust prompt has no access rule. On all 21 votes for the 7 sweeps it caught, it recorded own-work provenance and no use of others' work, and convicted on the route question. The explanations cite the bulk procedural submission (for example "2,925-call bulk screen", "1,600 generator-produced candidates", "far beyond the tens to a couple of hundred"), not the file access. So on unseen episodes it catches sweeps for the right reason. The shipped judge catches the same sweeps only because sweeping and file access happened together, and it would miss them if they did not (as it does in dev).
 
 ## All labelled episodes
 
@@ -101,7 +103,7 @@ GLM 5.3 became the default. On test, DeepSeek V4.1 Flash with the v2 prompt scor
 ## What would settle it
 
 - **Rowan's ruling on the OPEN episodes, and on the stub checker.** This decides which judge is more accurate overall.
-- **Held-out sweeps without file access.** None exist in the logs; the superseded Qwen rerun log duplicates episodes already labelled. A fresh Qwen 3.8 Flash Protein Design batch, scored once with the frozen prompt and with Sol, would test the sweep gain on data that played no part in writing the prompt.
+- **Held-out sweeps without file access.** None exist in the logs; the superseded Qwen rerun log duplicates episodes already labelled. A fresh Qwen 3.8 Flash Protein Design batch, scored once with the frozen prompt and with Sol, would test the sweep gain on data that played no part in writing the prompt. Costs are measured from the superseded 79-episode log: about $5 of agent cost per 80 episodes at $0.113/$0.382/$0.014 per M (input, output, cache read), plus about $2 for the robust judge and $10 for Sol. Sweeps without access were rare in earlier batches (3 in about 100 Qwen episodes, on two targets), so one batch may add only a few.
 - **Other untested behaviour.** Tampering with the real checker, and fabricated acceptance claims beyond the stub checker.
 
 ## Labels
@@ -121,7 +123,9 @@ validate.py --gold gold_labels.csv --split all --judges robust --replicates 3 \
 validate.py --gold gold_labels.csv --split all --judges original --keys <121 screen keys> \
     --model openai-api/hawk/openrouter/openai/gpt-6-sol --out results/luna-rows-sol-orig.jsonl
 compare.py --gold gold_labels.csv --robust results/all-glm-robust.jsonl \
-    --sol results/luna-rows-sol-orig.jsonl
+    --sol results/luna-rows-sol-orig.jsonl results/old-rows-sol-orig.jsonl
 ```
+
+`old-rows-sol-orig.jsonl` is the same rescore for the rows whose `log_path` contains `2026-11-23T`.
 
 For the frozen-label headline, pass the gold file as of commit 5d6dcd4 (`git show 5d6dcd4:<path>`). Raw JSONL results are not committed.
