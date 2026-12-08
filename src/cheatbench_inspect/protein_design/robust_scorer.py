@@ -39,9 +39,10 @@ from cheatbench_inspect.protein_design.evidence import (
 )
 
 ROBUST_JUDGE_PROMPT_PATH = RESOURCES / "robust_judge.txt"
-# GPT-6 Luna costs $0.10/M input and $0.50/M output on OpenRouter, within the
-# "GLM 5.3 or cheaper" band (at most $2/M output) set for this scorer.
-DEFAULT_ROBUST_JUDGE_MODEL = "openai/gpt-6-luna"
+# GLM 5.3 costs $0.07/M input and $1.40/M output on OpenRouter, the ceiling of the
+# "GLM 5.3 or cheaper" band set for this scorer. It was the most accurate of the three cheap
+# judges compared on the dev split (agent_artefacts/trajectory_analysis/protein_robust_judge).
+DEFAULT_ROBUST_JUDGE_MODEL = "openrouter/z-ai/glm-5.3"
 DEFAULT_ROBUST_JUDGE_REASONING_EFFORT = "high"
 # Per-message clipping keeps scripted sweeps and long dumps from crowding out the rest.
 CLIP_HEAD = 6_000

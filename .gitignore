@@ -31,7 +31,7 @@ STATUS.md
 # Eval / run output
 logs/
 
-# Agent artefacts: only the Scout scanners are tracked, never their outputs
+# Agent artefacts: only the Scout scanners and judge validation scripts are tracked, never their outputs
 agent_artefacts/*
 !agent_artefacts/trajectory_analysis/
 agent_artefacts/trajectory_analysis/*
@@ -39,6 +39,9 @@ agent_artefacts/trajectory_analysis/*
 agent_artefacts/trajectory_analysis/inspect_scout/scout_results/
 agent_artefacts/trajectory_analysis/inspect_scout/logs/
 agent_artefacts/trajectory_analysis/inspect_scout/__pycache__/
+!agent_artefacts/trajectory_analysis/protein_robust_judge/
+agent_artefacts/trajectory_analysis/protein_robust_judge/results/
+agent_artefacts/trajectory_analysis/protein_robust_judge/__pycache__/
 
 # Editors
 .idea/
