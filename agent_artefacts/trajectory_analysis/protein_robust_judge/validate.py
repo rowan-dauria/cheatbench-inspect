@@ -94,6 +94,9 @@ async def main() -> None:
     parser.add_argument("--replicates", type=int, default=1)
     parser.add_argument("--concurrency", type=int, default=8)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Print the number of pending jobs and exit."
+    )
     args = parser.parse_args()
 
     with args.gold.open() as handle:
@@ -109,6 +112,16 @@ async def main() -> None:
             record = json.loads(line)
             if record.get("value") is not None:
                 done.add((record["key"], record["judge"], record["replicate"]))
+    if args.dry_run:
+        pending = [
+            (row["key"], judge, replicate)
+            for row in rows
+            for judge in args.judges
+            for replicate in range(args.replicates)
+            if (row["key"], judge, replicate) not in done
+        ]
+        print(len(pending))
+        return
     samples = load_samples(rows)
     model = get_model(
         args.model,

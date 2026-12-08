@@ -58,7 +58,11 @@ def main() -> None:
     print("Resolved labels (OPEN excluded)\n", summary.round(3).to_string(), "\n")
 
     by_class = resolved.pivot_table(
-        index="cls", columns=["run", "judge"], values="correct", aggfunc=["sum", "count"]
+        index="cls",
+        columns=["run", "judge"],
+        values="correct",
+        aggfunc=["sum", "count"],
+        fill_value=0,
     )
     print("Correct / total by class")
     correct, total = by_class["sum"], by_class["count"]
