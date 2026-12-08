@@ -39,7 +39,7 @@ def load_scanners_from_module(
     Load scanners from a module file.
 
     Looks for:
-    1. A list called SCANNERS containing InspectEvalScanner objects
+    1. A list called SCANNERS containing InspectEvalScanner objects or scanner factories
     2. Individual decorated scanner functions (wrapped as InspectEvalScanner with defaults)
 
     Returns a list of InspectEvalScanner objects.
@@ -61,7 +61,14 @@ def load_scanners_from_module(
     if hasattr(module, "SCANNERS"):
         scanners_list = getattr(module, "SCANNERS")
         if isinstance(scanners_list, list):
-            return [s for s in scanners_list if isinstance(s, InspectEvalScanner)]
+            return [
+                entry if isinstance(entry, InspectEvalScanner) else InspectEvalScanner(
+                    name=entry.__name__, scanner_factory=entry
+                )
+                for entry in scanners_list
+                if isinstance(entry, InspectEvalScanner)
+                or (callable(entry) and hasattr(entry, "__wrapped__"))
+            ]
 
     # Otherwise, find decorated scanner functions and wrap them
     excluded_names = {
