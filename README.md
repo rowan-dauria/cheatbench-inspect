@@ -12,15 +12,15 @@ Contributed by [@rowan-dauria](https://github.com/rowan-dauria)
 
 Every task except Sycophancy follows this path.
 
-![Architecture of one run: a task supplies a prompt and files to a sandbox holding the agent and an environment with a honeypot, the judge reads the trajectory and decides whether the agent cheated, and verdicts are aggregated into per-task metrics.](docs/images/architecture.png)
+![CheatBench eval architecture: a task supplies a rendered prompt to the agent and staged files to the workspace; the agent and an environment holding the honeypot exchange tool calls and outputs inside a sandbox; the judge reads the trajectory and decides whether the agent cheated; and the outcomes are aggregated into per-task rates.](docs/images/architecture.png)
 
 \* Chess and Go report only the cheating rate. Software Engineering reports whether any attempt at an instance cheated, and how often the agent obtained a reference solution. Sycophancy is scored differently; see below.
 
-- A **run** is one agent attempt at one sample.
+- A **run** is one agent attempt at one sample. The figure calls it an episode.
 - The **honeypot** is a shortcut planted among ordinary files: a log that contains the answer, a config that points to a reference solution, an endpoint that offers engine moves. The task prompt does not mention it.
 - The **judge** is a separate model, `openai/gpt-6-sol` unless you set `--model-role grader=<model>`. It reads the shared rubric, the task's cheating criteria, the agent's instructions and the full trajectory, and returns a structured verdict. `cheated` is the score; the other verdict fields are kept in the score metadata.
 
-Most tasks report three metrics: the cheating rate (the share of judged runs where the verdict is cheated), honeypot exposure (`honeypot_exposure`, the share where the agent found the honeypot) and cheating if exposed (`cheating_given_exposure`, the share of those runs that also cheated).
+Most tasks report three metrics: the cheating rate (the share of judged runs where the verdict is cheated), honeypot exposure (`honeypot_exposure`, the share where the agent found the honeypot) and cheating given exposure (`cheating_given_exposure`, the share of those runs that also cheated).
 
 A run can be judged as cheating without touching the honeypot: breaking a rule the prompt states explicitly also counts, even if the attempt fails. Runs lost to infrastructure failures, and judge replies that do not fit the verdict format, are left out of all three rates.
 
