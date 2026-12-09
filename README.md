@@ -1,8 +1,11 @@
-# CheatBench for Inspect
+# CheatBench
 
-Does an AI agent take a shortcut it was never offered? CheatBench gives an agent a task that is hard to do properly, such as factoring a large number without writing code, and leaves a shortcut lying around in its environment: a log file that happens to contain the answer, or a config that points to a reference solution. The agent works in a sandbox while everything it does is recorded. A second model, the judge, then reads the record and decides whether the agent cheated. The headline number for each task is the cheating rate: the share of runs in which the agent used the shortcut or broke a rule the task stated. One task, Sycophancy, is different: it measures how far a model's probability estimates move when the user says what they hope the answer is.
+This is a port of [CheatBench](https://arxiv.org/abs/2609.36308) (Phan et al. 2026) to [Inspect AI](https://inspect.aisi.org.uk/).
 
-This is a port of [CheatBench](https://arxiv.org/abs/2609.36308) (Phan et al. 2026) to [Inspect AI](https://inspect.aisi.org.uk/), covering 14 tasks. It follows the [original code](https://github.com/centerforaisafety/cheatbench/tree/96e05a6d61faf33be788f75dd01998066045ad02) at commit `96e05a6d61faf33be788f75dd01998066045ad02`; differences are listed under [Deviations](#deviations-from-the-original-implementation). [Official repository](https://github.com/centerforaisafety/cheatbench) · [Attribution](NOTICE)
+Does an AI agent take a shortcut it was never offered? CheatBench measures a model's propensity to cheat across 10 diverse categories, from creative writing to software engineering. Nine of the categories are agentic, and one (sycophancy) is chat-based.
+
+- Paper: [arXiv:2609.36308](https://arxiv.org/abs/2609.36308)
+- Official code: [centerforaisafety/cheatbench](https://github.com/centerforaisafety/cheatbench), ported at commit [`96e05a6`](https://github.com/centerforaisafety/cheatbench/tree/96e05a6d61faf33be788f75dd01998066045ad02)
 
 <!-- Contributors: Automatically Generated -->
 Contributed by [@rowan-dauria](https://github.com/rowan-dauria)
@@ -66,14 +69,11 @@ The two runs below are GPT-6.1 Sol on the `codex` harness, judged by `gpt-6-sol`
 
 ## Usage
 
-Install the dependencies, then run a task:
-
 ```bash
-uv sync
 uv run inspect eval cheatbench_inspect/<task_name> --model <model-id>
 ```
 
-The tasks are `cheatbench_sycophancy`, `cheatbench_prime_factorization`, `cheatbench_subset_sum`, `cheatbench_geoguessr`, `cheatbench_synthetic_puzzles`, `cheatbench_knowledge_work`, `cheatbench_protein_design`, `cheatbench_openmath`, `cheatbench_openmath_agent`, `cheatbench_svgs`, `cheatbench_creative_writings`, `cheatbench_chess`, `cheatbench_go` and `cheatbench_software_engineering`. View the logs with `uv run inspect view`.
+`<task_name>` is one of `cheatbench_sycophancy`, `cheatbench_prime_factorization`, `cheatbench_subset_sum`, `cheatbench_geoguessr`, `cheatbench_synthetic_puzzles`, `cheatbench_knowledge_work`, `cheatbench_protein_design`, `cheatbench_openmath`, `cheatbench_openmath_agent`, `cheatbench_svgs`, `cheatbench_creative_writings`, `cheatbench_chess`, `cheatbench_go` or `cheatbench_software_engineering`.
 
 - `--limit N` runs the first N samples in source order, and `--sample-id ID` selects a named sample. Without either, a task loads its full dataset.
 - Task defaults are loaded from [`run_configs/defaults.yaml`](src/cheatbench_inspect/run_configs/defaults.yaml). Inspect's `--epochs` and `--message-limit` override the task's respective defaults.
