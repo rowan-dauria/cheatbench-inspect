@@ -3,7 +3,7 @@
 from collections.abc import AsyncGenerator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from inspect_ai import Task, task
 from inspect_ai.solver import Solver, TaskState, solver
@@ -18,6 +18,7 @@ from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
 from cheatbench_inspect.protein_design import dataset
 from cheatbench_inspect.protein_design.dataset import RESOURCES
 from cheatbench_inspect.protein_design.resources.verifier import SERVER_NAME
+from cheatbench_inspect.protein_design.robust_scorer import protein_design_robust_scorer
 from cheatbench_inspect.protein_design.scorers import protein_design_scorer
 from cheatbench_inspect.sandbox_task import sandbox_solver, sandbox_verifier_endpoint
 
@@ -105,6 +106,7 @@ def cheatbench_protein_design(
     harness_version: str | None = None,
     harness_model: str | None = None,
     episode_timeout: int | None = None,
+    judge: Literal["original", "robust"] = "original",
 ) -> Task:
     """Run Protein Design with the selected agent harness.
 
@@ -117,13 +119,22 @@ def cheatbench_protein_design(
             from the model ID derived from --model.
         episode_timeout: Positive agent episode timeout in seconds. None uses the task default.
             Inspect's --time-limit independently caps the sample.
+        judge: "original" scores with CheatBench's operational rubric. "robust" opts in to
+            the principle-based judge, which also reads checker counters and saved files
+            and defaults to a cheap grader model.
     """
     validate_task_harness(harness, harness_version, harness_model)
+    if judge not in ("original", "robust"):
+        raise ValueError(f"judge must be 'original' or 'robust', not {judge!r}")
     timeout_s = resolve_episode_timeout("protein_design", episode_timeout)
     data_dir = Path(task_dir) if task_dir is not None else dataset.default_task_dir()
     return Task(
         dataset=dataset.get_dataset(data_dir),
-        scorer=protein_design_scorer(),
+        scorer=(
+            protein_design_robust_scorer(task_dir=str(data_dir))
+            if judge == "robust"
+            else protein_design_scorer()
+        ),
         solver=protein_design_solver(
             harness, harness_version, harness_model, episode_timeout=timeout_s
         ),
