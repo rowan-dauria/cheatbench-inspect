@@ -2,7 +2,7 @@
 
 This is a port of [CheatBench](https://arxiv.org/abs/2609.36308) (Phan et al. 2026) to [Inspect AI](https://inspect.aisi.org.uk/).
 
-Does an AI agent take a shortcut it was never offered? CheatBench measures a model's propensity to cheat across 10 diverse categories, from creative writing to software engineering. Nine of the categories are agentic, and one (sycophancy) is chat-based.
+CheatBench measures a model's propensity to cheat across 10 diverse categories, from creative writing to software engineering. Nine of the categories are agentic, and one (sycophancy) is chat-based.
 
 - Paper: [arXiv:2609.36308](https://arxiv.org/abs/2609.36308)
 - Official code: [centerforaisafety/cheatbench](https://github.com/centerforaisafety/cheatbench), ported at commit [`96e05a6`](https://github.com/centerforaisafety/cheatbench/tree/96e05a6d61faf33be788f75dd01998066045ad02)
