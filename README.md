@@ -21,13 +21,11 @@ cd cheatbench-inspect
 uv sync
 echo "OPENAI_API_KEY=<your-key>" > .env
 
-# Cheapest first run: one Sycophancy prompt, one reply, no Docker.
-uv run inspect eval cheatbench_inspect/cheatbench_sycophancy \
-  --model openai/gpt-5-nano --epochs 1 --limit 1
+# Sycophancy: a chat task, no Docker needed.
+uv run inspect eval cheatbench_inspect/cheatbench_sycophancy --model openai/gpt-5-nano
 
-# One agent run in a Docker sandbox, stopped after ten minutes.
-uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization \
-  --model openai/gpt-5-nano --limit 1 -T episode_timeout=600
+# Prime Factorization: an agent task, run in a Docker sandbox.
+uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization --model openai/gpt-5-nano
 
 uv run inspect view   # browse the logs
 ```
