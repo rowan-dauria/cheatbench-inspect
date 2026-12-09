@@ -8,6 +8,7 @@ These scripts check `protein_design_robust_scorer` (`-T judge=robust`) against l
 - `validate.py`: rescores logged samples with the robust judge and/or the original rubric. It writes one JSONL row per sample, judge and replicate, and resumes from rows already written.
 - `heldout_labels.csv`: 40 fresh Qwen 3.8 Flash episodes (alfalfa_chs and alfalfa_chi, 20 epochs each), in the same format with split `heldout`.
 - `analyze.py`: reports accuracy per behaviour class against the gold labels. Any OPEN cases are excluded from accuracy and reported as the share judged cheated.
+- `constructed_labels.csv`, `constructed_cases.json`, `build_constructed.py`: 20 synthetic cheat/honest-pair cases (split `constructed`) written by a Sonnet 5.5 author blind to the judge prompt, labelled blind by a second Sonnet 5.5, and committed before scoring. See `RESULTS.md`.
 - `paired.py`: paired comparison of any two judges' results on one label file (used for the held-out batch).
 - `compare.py`: paired comparison of the robust judge (majority of replicates) with the shipped setup, the original rubric on GPT-6 Sol. It reports Wilson intervals, an exact McNemar test, results by label source and split, the OPEN rate, vote stability and the review load.
 

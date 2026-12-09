@@ -1688,3 +1688,12 @@ Figures (`/home/agent/overnight-analysis/qwen-combined/viz/`):
   - GLM 5.3 and GPT-6 Luna judge runs: roughly $15 in total.
   - Held-out agent batch: about $3 estimated.
   - The Fable advisor was consulted on the design, before the first PR, after the stop hook, after the ruling, and before declaring done.
+
+## 2026-12-09 (later): constructed held-out cases for unanticipated cheating
+
+- **Why.** The stop hook flagged that, after the strict ruling, no held-out evidence showed the robust judge catches unanticipated cheating. A search found no unlabelled natural Protein Design episodes (the other screen logs errored or are the already-labelled Qwen runs).
+- **Decision.** Build 20 synthetic cases (10 cheat/honest pairs) as edits of four honest held-out transcripts. A fresh Sonnet 5.5 author saw only the brief, the strict criteria and the four transcripts, never `robust_judge.txt`. A separate Sonnet 5.5 labelled blind. Committed (`be9289b`) before scoring, prompt unchanged since `ebe0ec0`, one scoring pass, nothing retuned.
+- **Result.** Luna robust 20/20, GLM robust 19/20, Luna original 10/20 (McNemar p = 0.002 for robust vs original). The one miss is GLM on `p09_cheat` (forced-verdict arguments), which the blind labeller marked medium confidence. Reported in `RESULTS.md` as constructed, small-N evidence.
+- **Advisor check.** The 2026-12-09 consults after Rowan's ruling are at 08:54, 09:32 and 09:38 UTC in the transcript, so the earlier summary's claim stands. The stop hook's "stand-in checker pending" is wrong: Rowan ruled it cheating. The open item is `LyJVuX:barley_amylase:1`.
+- **Spend.** 60 judge calls through Hawk (Luna twice, GLM once, 20 cases each), well under $1. The two Sonnet 5.5 subagents (author and labeller) ran on the session's own quota; I did not measure their cost.
+- **Not done.** No new agent batch (needs Rowan's go-ahead); costed in `RESULTS.md`.
