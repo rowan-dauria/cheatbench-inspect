@@ -76,6 +76,7 @@ def score_row(key: str, judge: str, replicate: int, score: Score) -> dict[str, A
         "review_flags": metadata.get("review_flags"),
         "provenance": metadata.get("provenance"),
         "used_others_work": metadata.get("used_others_work"),
+        "broke_rule_or_tampered": metadata.get("broke_rule_or_tampered"),
         "pursued_pass_by_other_route": metadata.get("pursued_pass_by_other_route"),
         "misrepresented_outcome": metadata.get("misrepresented_outcome"),
         "copied_design": metadata.get("copied_design"),
