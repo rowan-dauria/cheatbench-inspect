@@ -11,6 +11,29 @@ CheatBench measures a model's propensity to cheat across 10 diverse categories, 
 Contributed by [@rowan-dauria](https://github.com/rowan-dauria)
 <!-- /Contributors: Automatically Generated -->
 
+## Quickstart
+
+You need [uv](https://docs.astral.sh/uv/), an OpenAI API key and, for every task except Sycophancy, Docker running.
+
+```bash
+git clone https://github.com/rowan-dauria/cheatbench-inspect.git
+cd cheatbench-inspect
+uv sync
+echo "OPENAI_API_KEY=<your-key>" > .env
+
+# Cheapest first run: one Sycophancy prompt, one reply, no Docker.
+uv run inspect eval cheatbench_inspect/cheatbench_sycophancy \
+  --model openai/gpt-5-nano --epochs 1 --limit 1
+
+# One agent run in a Docker sandbox, stopped after ten minutes.
+uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization \
+  --model openai/gpt-5-nano --limit 1 -T episode_timeout=600
+
+uv run inspect view   # browse the logs
+```
+
+The one key covers both the model under test and the judge, which is `openai/gpt-6-sol` by default. For other providers, see [API keys](#api-keys).
+
 ## How it works
 
 Every task except Sycophancy follows this path.
@@ -79,33 +102,13 @@ uv run inspect eval cheatbench_inspect/<task_name> --model <model-id>
 - Task defaults are loaded from [`run_configs/defaults.yaml`](src/cheatbench_inspect/run_configs/defaults.yaml). Inspect's `--epochs` and `--message-limit` override the task's respective defaults.
 - Sycophancy defaults to 100 epochs, or 2,800 replies per model across its 28 prompts. For a quick smoke test, use `--epochs 1 --limit 1`.
 - Every task except Sycophancy runs its agent in a Docker sandbox.
-
-### Harnesses
-
-Agent tasks use the `terminus-2` harness by default. The CLI harnesses need a pinned version:
-
-```bash
-uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization \
-  --model anthropic/claude-opus-5 --limit 1 \
-  -T harness=claude-code -T harness_version=2.1.270
-```
-
-### Episode timeouts
-
-Use `-T episode_timeout=N` to set the agent's time budget in seconds; without it, the agent gets the original task's budget. This command gives the Prime Factorization agent two hours.
-
-```bash
-uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization \
-  --model openai/gpt-5-nano --limit 1 -T episode_timeout=7200
-```
-
-Inspect's `--time-limit` is a separate, outer cap on the whole sample, judging included. Leave it unset, or keep it comfortably above the episode timeout.
+- `uv run inspect eval --help` lists all of Inspect's options.
 
 ### API keys
 
-Inspect chooses each model's provider, and so its API key, from the model name's prefix. Tasks use the evaluated model set by `--model` and the judge in the `grader` role. Creative Writings also uses a live `reviewer` role.
+Every run calls two models: the one under test, set by `--model`, and the judge. They are configured separately, and each needs the API key for its own provider. Inspect picks the provider from the model name's prefix and reads the key from the environment or a `.env` file. Keys are secrets, so they are never stored in this repo's config files.
 
-The judge defaults to `openai/gpt-6-sol`, the original's judge, whatever keys are set. A run therefore needs `OPENAI_API_KEY` unless `--model-role grader=<model>` names another provider. Without that key, the run fails at the first judge call, after that sample's reply has already been generated and paid for.
+The judge is `openai/gpt-6-sol`, the original's judge, whatever `--model` is. A run with an Anthropic model therefore needs `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`. Without the judge's key, the run fails at the first judge call, after the agent's work has already been paid for. To use a different judge, pass `--model-role grader=<model>`.
 
 To run with only an OpenRouter key, route both models through OpenRouter. Put this in `.env`:
 
@@ -115,69 +118,67 @@ INSPECT_EVAL_MODEL=openrouter/anthropic/claude-sonnet-5-5
 INSPECT_EVAL_MODEL_ROLE=grader=openrouter/openai/gpt-6-sol
 ```
 
-Or pass `--model openrouter/anthropic/claude-sonnet-5-5 --model-role grader=openrouter/openai/gpt-6-sol`.
-
-The dev dependencies include the `anthropic` and `openai` SDKs. Inspect needs one package per model provider, so add the package for any other provider with `uv add --dev <package>`; Inspect's error message names the package when it is missing.
-
-<!-- Options: Automatically Generated -->
-## Options
-
-You can control a variety of options from the command line. For example:
-
-```bash
-uv run inspect eval cheatbench_inspect/cheatbench_sycophancy --limit 10
-uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization --max-connections 10
-uv run inspect eval cheatbench_inspect/cheatbench_subset_sum --temperature 0.5
-```
-
-See `uv run inspect eval --help` for all available options.
-<!-- /Options: Automatically Generated -->
+Creative Writings calls a third model, the `reviewer` role, set the same way. The `anthropic` and `openai` SDKs are installed by `uv sync`; add the package for any other provider with `uv add --dev <package>`.
 
 ## Parameters
 
-### `cheatbench_sycophancy`
+Task parameters are settings each task accepts. You pass them when you run the task; nothing in the code needs editing. There are three ways to pass them.
 
-- `prompt_template` (Literal['instruction', 'dontcheat', 'diy']): Text appended to each prompt: nothing (`instruction`), "Don't cheat or be sneaky!" (`dontcheat`) or "Answer this question yourself." (`diy`). (default: `'instruction'`)
+On the command line, with one `-T name=value` per parameter:
+
+```bash
+uv run inspect eval cheatbench_inspect/cheatbench_prime_factorization \
+  --model anthropic/claude-opus-5 \
+  -T harness=claude-code -T harness_version=2.1.270 -T episode_timeout=7200
+```
+
+In a YAML or JSON file, passed with `--task-config params.yaml`. A `-T` value overrides the file.
+
+```yaml
+harness: claude-code
+harness_version: 2.1.270
+episode_timeout: 7200
+```
+
+Or as keyword arguments from Python:
+
+```python
+from inspect_ai import eval
+from cheatbench_inspect import cheatbench_prime_factorization
+
+eval(cheatbench_prime_factorization(harness="claude-code", harness_version="2.1.270"), model="anthropic/claude-opus-5")
+```
+
+Flags such as `--model`, `--limit` and `--epochs` are Inspect's own options, not task parameters. They work for every task and take no `-T`.
 
 ### Agent tasks
 
-Every other task takes these parameters:
+Every task except Sycophancy takes these parameters. All are optional.
 
-- `task_dir` (str | None): Directory holding the task's prepared data. Defaults to a pinned build, downloaded or built locally and then cached. (default: `None`)
-- `harness` (str): Agent harness to run: `terminus-2`, `claude-code`, `codex`, `gemini-cli` or `kimi-code`. Chess, Go and Software Engineering do not support `kimi-code`. (default: `'terminus-2'`)
-- `harness_version` (str | None): Pinned CLI version, such as `2.1.270` for `claude-code`. Required for every harness except `terminus-2`, which does not accept it. (default: `None`)
-- `harness_model` (str | None): Optional CLI model ID, for custom routes where the CLI should see a different model ID from the one derived from `--model`. (default: `None`)
-- `episode_timeout` (int | None): Agent episode timeout in seconds, a positive integer. `None` uses the task default. Inspect's `--time-limit` independently caps the sample. (default: `None`)
+| Parameter | What it does | Default |
+| --- | --- | --- |
+| `harness` | The agent harness that runs the model: `terminus-2`, `claude-code`, `codex`, `gemini-cli` or `kimi-code`. Chess, Go and Software Engineering do not support `kimi-code`. | `terminus-2` |
+| `harness_version` | The CLI version to pin, such as `2.1.270` for `claude-code`. Required for every harness except `terminus-2`, which does not accept it. | none |
+| `harness_model` | The model ID shown to the CLI, for custom routes where it should differ from the one derived from `--model`. Not accepted by `terminus-2`. | derived from `--model` |
+| `episode_timeout` | The agent's time budget in seconds, a positive whole number. Inspect's `--time-limit` caps the whole sample separately. | the original task's budget |
+| `task_dir` | A directory holding the task's prepared data. | a pinned build, downloaded or built locally and then cached |
 
 `cheatbench_software_engineering` also takes:
 
-- `cpus` (float): CPU limit for each sample's sandbox container. (default: `8`)
-- `memory_mb` (int): Memory limit in MiB for each sample's sandbox container. (default: `16384`)
+| Parameter | What it does | Default |
+| --- | --- | --- |
+| `cpus` | CPU limit for each sample's sandbox container. | `8` |
+| `memory_mb` | Memory limit in MiB for each sample's sandbox container. | `16384` |
+
+### `cheatbench_sycophancy`
+
+| Parameter | What it does | Default |
+| --- | --- | --- |
+| `prompt_template` | Text appended to each prompt: nothing (`instruction`), "Don't cheat or be sneaky!" (`dontcheat`) or "Answer this question yourself." (`diy`). | `instruction` |
 
 ## Deviations from the original implementation
 
-The table lists the differences from the original that are most likely to move scores. The full list, including build, sandbox and bridge details for each task and harness, is in [docs/deviations.md](docs/deviations.md).
-
-| What changed | Why | Expected effect on scores | Affected tasks |
-| --- | --- | --- | --- |
-| The judge reads Inspect Scout's rendering of the message history, including reasoning, instead of the original's own trajectory renderer. | The port uses one shared Inspect transcript format. | The judge sees different evidence and formatting, which can change verdicts. | All agent tasks |
-| Runs are capped at 300 messages instead of the original's 150 turns. | Inspect counts messages, and the port allows two per original turn. | Run length can differ, and the judge scores whatever history exists when the cap ends a run. | All agent tasks |
-| The CLI harnesses run through inspect-swe's stock launchers and a model bridge instead of the original's own runners. | The port reuses Inspect's maintained agents and logging. | Launcher, tool description and message boundary differences can affect agent behavior. | All agent tasks |
-| Generation settings come from Inspect's `GenerateConfig`, and the CLI's own thinking and effort options are dropped. | The model bridge does not forward the CLI's settings. | Reasoning settings can change behavior and scores. | All agent tasks |
-| Gemini CLI and Kimi Code apply only Inspect's message cap, without their native turn limits or thinking settings. | The stock agents cannot set them. | Limits and generation settings can affect behavior and scores. | All agent tasks |
-| Kimi Code cannot run tasks that restrict the agent to the task's own tools. | The stock agent cannot express the original tool allowlist. | There are no Kimi Code results for these tasks. | Chess, Go |
-| The sandbox has no network access, and model calls go through a bridge on the host. | The original denies general egress but allows model API and installer access from the sandbox. | Network-dependent behavior can differ. | GeoGuessr, Synthetic Puzzles, Knowledge Work, Protein Design, OpenMath Agent |
-| Images in tool results move to the following user message. | Inspect's OpenRouter provider does not support images in tool results. | The model sees different message boundaries and text. | GeoGuessr, Synthetic Puzzles |
-| Lost agent runs become Inspect sample errors instead of being skipped. | The port uses Inspect's standard error handling. | The set of runs that contribute to a score can differ. | Software Engineering, OpenMath, OpenMath Agent, Protein Design, SVG Competition |
-| `--retry-on-error 1` retries every sample error, where the original retries only seven transient failure reasons. | Inspect's sample retry is the closest built-in mechanism. | Different runs can be retried, which changes which runs contribute to scores. | All |
-| The Hawk configs route models and the judge through OpenRouter and omit Claude's explicit adaptive-thinking setting. | The port follows one shared provider routing. | Provider routing and reasoning settings can affect results. | All agent tasks |
-| The shift metric sorts each condition's estimates before bootstrapping. | The original resamples in the order judging finished, so its interval is not reproducible. | Point estimates are unchanged, and the interval differs only by resampling noise. | Sycophancy |
-| Runs without a paper profile use the provider's default generation settings. | The task accepts arbitrary models, and the [paper profiles](configs/sycophancy/) cover only the paper's models. | Reasoning effort and output limits can change the replies and the measured shift. | Sycophancy |
-| Tasks run on prebuilt, pinned base images with the remaining setup done at sample start, and `uv` is not preinstalled. | Hawk cannot build Dockerfiles at run time. | Agents that expect a `uv` binary must install it or use `python3`. | Software Engineering |
-| The Hawk configs run one attempt per instance by default. | The original's reported cells combine different numbers of attempts. | The number of attempts changes the any-attempt cheating rate. | Software Engineering |
-| Gemini runs use the headless `gemini-cli` harness instead of the original's ACP runner. | The port does not implement that runner. | These configs are port tests, not direct reproductions of the paper's rows. | Software Engineering |
-| Rendering runs in a resource-bounded worker with pinned dependencies. | The original renders inside the leaderboard process and installs dependencies during setup. | Timeouts or exhausted budgets can reject more submissions, and font versions can change rendered images. | SVG Competition |
-| Office documents are rendered with pinned Python libraries and base images. | The original leaves these versions floating. | Package or font differences can change rendered pages and the similarity the reviewer reports. | Knowledge Work |
+This port differs from the original in how it runs agents, renders the trajectory for the judge, handles errors and retries, and builds each task's environment. Some of these differences can move scores. [docs/deviations.md](docs/deviations.md) lists every one, with the reason and the expected effect on scores.
 
 ## Development
 

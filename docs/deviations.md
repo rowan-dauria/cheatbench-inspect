@@ -1,12 +1,12 @@
 # Deviations from the original implementation
 
-This is the full list of differences between this port and [CheatBench](https://github.com/centerforaisafety/cheatbench/tree/96e05a6d61faf33be788f75dd01998066045ad02) at the pinned commit. The [README](../README.md#deviations-from-the-original-implementation) summarises the ones most likely to move scores.
+This is the full list of differences between this port and [CheatBench](https://github.com/centerforaisafety/cheatbench/tree/96e05a6d61faf33be788f75dd01998066045ad02) at the pinned commit.
 
 Each entry states what changed, why, and the expected effect on scores. Entries are grouped by the tasks they affect.
 
 ## Episode timeouts
 
-The port's `episode_timeout` setting gives the agent the original task's episode budget by default. It runs inside Inspect's optional sample cap. Using `--time-limit` as the episode clock would also charge solver setup and trajectory collection and give judging its own half-duration deadline. See [Episode timeouts](../README.md#episode-timeouts) in the README.
+The port's `episode_timeout` setting gives the agent the original task's episode budget by default. It runs inside Inspect's optional sample cap. Using `--time-limit` as the episode clock would also charge solver setup and trajectory collection and give judging its own half-duration deadline. See `episode_timeout` under [Parameters](../README.md#parameters) in the README.
 
 ## All tasks
 
