@@ -16,6 +16,8 @@ dist/
 # Tool caches
 .pytest_cache/
 .ruff_cache/
+.coverage
+.coverage.*
 
 # Local env / secrets: never commit API keys
 .env
