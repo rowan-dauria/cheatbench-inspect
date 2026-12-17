@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.util import sandbox
+from tests.cheatbench_inspect.fake_providers import response_message
 from tests.cheatbench_inspect.harnesses.codex_test_support import (
     ANONYMITY_IDENTIFIERS,
     ANONYMITY_PROBE,
-    response_message,
     run_q4,
     scripted_turns,
 )

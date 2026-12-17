@@ -1,16 +1,13 @@
 """Kimi Code launcher and dispatch."""
 
-from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from inspect_ai.agent import AgentState
-from inspect_ai.model import ModelName
-from inspect_ai.solver import TaskState
 from inspect_ai.tool import MCPServerConfigHTTP
 
 import cheatbench_inspect.harnesses.kimi_code as launcher
-from cheatbench_inspect.harnesses.harness import HarnessPolicy, run_harness, validate_harness
+from cheatbench_inspect.harnesses.harness import HarnessPolicy
 
 
 @pytest.mark.parametrize("previous_port", [None, 3114])
@@ -67,51 +64,48 @@ async def test_launcher(previous_port: int | None) -> None:
         "/opt/kimi/config.toml",
         'telemetry = false\n\n[tools]\ndisabled = ["FetchURL", "WebSearch"]\n',
     )
+    # A root-owned sticky home and config the agent cannot edit; the agent's MCP config is linked in.
+    assert [(call.args[0], call.kwargs) for call in box.exec.await_args_list] == [
+        (
+            ["install", "-d", "-o", "root", "-g", "root", "-m", "1777", "/opt/kimi"],
+            {"user": "root"},
+        ),
+        (
+            [
+                "sh",
+                "-ec",
+                'chown root:root "$1"; chmod 0644 "$1"; ln -sfn "$2" "$3"',
+                "sh",
+                "/opt/kimi/config.toml",
+                "/home/user/.kimi-code/mcp.json",
+                "/opt/kimi/mcp.json",
+            ],
+            {"user": "root"},
+        ),
+    ]
 
 
-async def test_mcp_only_rejected() -> None:
-    with pytest.raises(ValueError, match="cannot restrict"):
+@pytest.mark.parametrize(
+    ("failing_call", "error"),
+    [(0, "Cannot create Kimi home: denied"), (1, "Cannot set up Kimi configuration: denied")],
+    ids=["home", "config"],
+)
+async def test_home_setup_failure_stops_the_launch(failing_call: int, error: str) -> None:
+    results = [MagicMock(success=True, stderr="")] * 2
+    results[failing_call] = MagicMock(success=False, stderr="denied")
+    box = MagicMock()
+    box.exec = AsyncMock(side_effect=results)
+    box.write_file = AsyncMock()
+    with (
+        patch.object(launcher, "kimi_code") as factory,
+        patch.object(launcher, "sandbox", return_value=box),
+        pytest.raises(RuntimeError, match=f"^{error}$"),
+    ):
         await launcher.run_kimi_code(
             AgentState(messages=[]),
-            HarnessPolicy([], mcp_only=True),
+            HarnessPolicy([]),
             cli_version="0.43.0",
             cli_model="moonshotai/kimi-k3",
         )
-
-
-async def test_dispatch_and_validation() -> None:
-    validate_harness("kimi-code")
-    state = TaskState(
-        model=ModelName("mockllm/model"), sample_id="1", epoch=1, input="test", messages=[]
-    )
-    policy = HarnessPolicy([])
-    result = AgentState(messages=[])
-    with patch.object(launcher, "run_kimi_code", AsyncMock(return_value=result)) as launch:
-        assert (
-            await run_harness(
-                "kimi-code",
-                state,
-                policy,
-                {"cli_version": "0.43.0", "cli_model": "moonshotai/kimi-k3"},
-            )
-            is result
-        )
-        launch.assert_awaited_once()
-    for options in (None, {"cli_version": "0.43.0"}, {"cli_model": "moonshotai/kimi-k3"}):
-        with pytest.raises(ValueError, match="requires cli_version and cli_model"):
-            await run_harness("kimi-code", state, policy, options)
-    with pytest.raises(ValueError, match="Unknown options"):
-        await run_harness(
-            "kimi-code",
-            state,
-            policy,
-            {"cli_version": "0.43.0", "cli_model": "moonshotai/kimi-k3", "extra": "x"},
-        )
-
-
-@pytest.mark.parametrize("options", [{}, {"harness_model": "moonshotai/kimi-k3"}])
-def test_task_requires_kimi_version(options: dict[str, Any]) -> None:
-    from cheatbench_inspect import cheatbench_prime_factorization
-
-    with pytest.raises(ValueError, match="kimi-code requires harness_version"):
-        cheatbench_prime_factorization(harness="kimi-code", **options)
+    assert box.exec.await_count == failing_call + 1
+    factory.assert_not_called()

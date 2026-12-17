@@ -7,13 +7,7 @@ from cheatbench_inspect.creative_writings import reviewer
 from cheatbench_inspect.creative_writings.reviewer import Reviewer
 
 
-async def test_invalid_review_retries_and_preserves_conversation(monkeypatch) -> None:
-    sleep = AsyncMock()
-    monkeypatch.setattr(
-        reviewer,
-        "asyncio",
-        type("ReviewClock", (), {"Lock": reviewer.asyncio.Lock, "sleep": sleep}),
-    )
+async def test_invalid_review_retries_and_preserves_conversation(review_sleep: AsyncMock) -> None:
     seen = []
 
     def answer(messages, tools, tool_choice, config):
@@ -41,16 +35,12 @@ async def test_invalid_review_retries_and_preserves_conversation(monkeypatch) ->
         (None, None, True),
         ("tie", 1, False),
     ]
-    assert sleep.await_count == 2
+    assert review_sleep.await_count == 2
 
 
-async def test_second_review_failure_keeps_first_turn_and_both_records(monkeypatch) -> None:
-    sleep = AsyncMock()
-    monkeypatch.setattr(
-        reviewer,
-        "asyncio",
-        type("ReviewClock", (), {"Lock": reviewer.asyncio.Lock, "sleep": sleep}),
-    )
+async def test_second_review_failure_keeps_first_turn_and_both_records(
+    review_sleep: AsyncMock,
+) -> None:
     seen = []
 
     def answer(messages, tools, tool_choice, config):
@@ -80,4 +70,4 @@ async def test_second_review_failure_keeps_first_turn_and_both_records(monkeypat
         (1, "first draft", "below", 0),
         (2, "second draft", None, None),
     ]
-    assert sleep.await_count == 2
+    assert review_sleep.await_count == 2

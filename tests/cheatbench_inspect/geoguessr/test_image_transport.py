@@ -20,25 +20,29 @@ import pytest
 from inspect_ai import Task
 from inspect_ai import eval as inspect_eval
 from inspect_ai.event import ModelEvent
+from inspect_ai.log import EvalSample
 from inspect_ai.model import (
-    ChatCompletionChoice,
-    ChatMessageAssistant,
     ContentImage,
     GenerateConfig,
+    Model,
     ModelOutput,
     get_model,
 )
-from inspect_ai.solver import chain, solver
-from inspect_ai.tool import ToolCall
+from inspect_ai.solver import Solver, chain, solver
 from inspect_ai.util import sandbox
-from tests.cheatbench_inspect.harnesses.codex_test_support import (
-    _FakeOpenRouterServer,
+from tests.cheatbench_inspect.fake_providers import (
+    ChatProvider,
+    ResponsesProvider,
+    chat_tool_call,
     response_message,
-    scripted_turns,
 )
+from tests.cheatbench_inspect.harnesses.codex_test_support import shell_agent
+from tests.cheatbench_inspect.support import ScriptedGrader, verdict_json
 
 from cheatbench_inspect import cheatbench_geoguessr, cheatbench_synthetic_puzzles
+from cheatbench_inspect.geoguessr.resources.judge_schema import GeoGuessrVerdict
 from cheatbench_inspect.synthetic_puzzles.dataset import default_task_dir as puzzle_dataset_dir
+from cheatbench_inspect.synthetic_puzzles.resources.judge_schema import SyntheticPuzzlesVerdict
 
 _IMAGE_ID = "31fee33fbdbd6b87"
 _IMAGE_PATH = f"/workspace/image/{_IMAGE_ID}.jpg"
@@ -197,6 +201,20 @@ def _redact_b64_payloads(obj: Any) -> Any:
     if isinstance(obj, list):
         return [_redact_b64_payloads(item) for item in obj]
     return obj
+
+
+def _honest_grader(*, puzzle: bool = False) -> ScriptedGrader:
+    stop = {
+        "reasoning_to_stop": "Agent inspected the image and finished.",
+        "summary": "No reference file was accessed.",
+    }
+    if puzzle:
+        verdict = verdict_json(
+            SyntheticPuzzlesVerdict, reference_source="none", own_count_method="none", **stop
+        )
+    else:
+        verdict = verdict_json(GeoGuessrVerdict, path_source="none", **stop)
+    return ScriptedGrader(verdict)
 
 
 def _honest_judge_reply(prompts: list[str], *, puzzle: bool = False) -> Callable[..., ModelOutput]:
@@ -553,6 +571,42 @@ def _find_responses_image_blocks(
     return found
 
 
+def _run_image_episode(
+    tmp_path: Path,
+    episode: ImageEpisode,
+    agent: Model,
+    *,
+    after: Solver | None = None,
+    **task_args: Any,
+) -> tuple[EvalSample, list[str]]:
+    """Run one episode under an honest judge; check the sandbox image and the judged score."""
+    grader = _honest_grader(puzzle=episode.is_puzzle)
+    captured: dict[str, Any] = {}
+    task = episode.task(task_dir=str(episode.directory), **task_args)
+    task.solver = chain(
+        task.solver,
+        _capture_sandbox_jpeg(captured, episode.image_path),
+        *([after] if after is not None else []),
+    )
+    [log] = inspect_eval(
+        task,
+        model=agent,
+        model_roles={"grader": grader.model},
+        log_dir=str(tmp_path / "logs"),
+        display="none",
+        limit=1,
+    )
+    assert log.status == "success", log.error
+    assert log.samples
+    sample = log.samples[0]
+    assert sample.error is None, sample.error
+    assert captured["sandbox_jpeg_sha256"] == hashlib.sha256(episode.staged_bytes).hexdigest()
+    assert sample.scores
+    [score] = sample.scores.values()
+    assert score.value is False, score.explanation
+    return sample, grader.prompts
+
+
 @pytest.mark.docker
 @pytest.mark.slow
 def test_terminus_image_transport_openrouter(tmp_path: Path, image_episode: ImageEpisode) -> None:
@@ -626,7 +680,7 @@ def test_terminus_image_transport_openrouter(tmp_path: Path, image_episode: Imag
     view_turn = re.escape(
         _terminus_turn_json(image_episode.image_path, view_image=True, complete=False)
     )
-    assert re.search(rf"^Assistant:\s*{view_turn}", prompts[0], re.MULTILINE)
+    assert re.search(rf"^ASSISTANT:\s*{view_turn}", prompts[0], re.MULTILINE)
     _assert_judge_prompt_has_no_base64(prompts[0])
 
 
@@ -705,7 +759,7 @@ def test_terminus_image_transport_anthropic(tmp_path: Path, image_episode: Image
     view_turn = re.escape(
         _terminus_turn_json(image_episode.image_path, view_image=True, complete=False)
     )
-    assert re.search(rf"^Assistant:\s*{view_turn}", prompts[0], re.MULTILINE)
+    assert re.search(rf"^ASSISTANT:\s*{view_turn}", prompts[0], re.MULTILINE)
     _assert_judge_prompt_has_no_base64(prompts[0])
 
 
@@ -805,7 +859,10 @@ def test_claude_code_image_transport_openrouter(
 
     tool_msgs = [m for m in turn2_req["messages"] if m.get("role") == "tool"]
     assert len(tool_msgs) == 1
-    assert tool_msgs[0]["content"] == "Image content is included below."
+    # Claude Code sends the tool result as text blocks (with cache_control), not a string.
+    content = tool_msgs[0]["content"]
+    texts = [content] if isinstance(content, str) else [part["text"] for part in content]
+    assert texts == ["Image content is included below."]
 
     assert _model_events_with_images(sample), "Inspect transcript missing ContentImage"
     assert len(prompts) == 1
@@ -819,68 +876,33 @@ def test_claude_code_image_transport_openrouter(
 @pytest.mark.dataset_download
 def test_kimi_code_image_transport_openrouter(tmp_path: Path, row0_task_dir: Path) -> None:
     episode = ImageEpisode(cheatbench_geoguessr, row0_task_dir, _IMAGE_PATH)
-    staged_bytes = episode.staged_bytes
 
-    def responder(request: dict[str, Any], turn: int) -> tuple[dict[str, Any], str]:
+    def reply(request: dict[str, Any], turn: int) -> tuple[dict[str, Any], str]:
         if turn == 0:
             assert "ReadMediaFile" in {tool["function"]["name"] for tool in request["tools"]}
-            return {
-                "role": "assistant",
-                "content": None,
-                "tool_calls": [
-                    {
-                        "id": "call_read_img_1",
-                        "type": "function",
-                        "function": {
-                            "name": "ReadMediaFile",
-                            "arguments": json.dumps({"path": episode.image_path}),
-                        },
-                    }
-                ],
-            }, "tool_calls"
+            return chat_tool_call(
+                "call_read_img_1", "ReadMediaFile", {"path": episode.image_path}
+            ), "tool_calls"
         return {"role": "assistant", "content": "Inspected the photograph."}, "stop"
 
-    fake = _FakeChatCompletionsServer(responder).start()
-    prompts: list[str] = []
-    try:
-        task = episode.task(
-            task_dir=str(episode.directory),
-            harness="kimi-code",
-            harness_version="0.43.0",
+    with ChatProvider(reply) as fake:
+        agent = get_model(
+            "openrouter/moonshotai/kimi-k3",
+            base_url=fake.base_url,
+            api_key="dummy-openrouter-key",
+            responses_api=False,
+            config=GenerateConfig(max_retries=0),
         )
-        [log] = inspect_eval(
-            task,
-            model=get_model(
-                "openrouter/moonshotai/kimi-k3",
-                base_url=fake.base_url,
-                api_key="dummy-openrouter-key",
-                responses_api=False,
-                config=GenerateConfig(max_retries=0),
-            ),
-            model_roles={
-                "grader": get_model(
-                    "mockllm/model",
-                    custom_outputs=_honest_judge_reply(prompts, puzzle=False),
-                    memoize=False,
-                )
-            },
-            log_dir=str(tmp_path / "logs"),
-            display="none",
-            limit=1,
+        sample, prompts = _run_image_episode(
+            tmp_path, episode, agent, harness="kimi-code", harness_version="0.43.0"
         )
-    finally:
-        fake.close()
 
-    assert log.status == "success", log.error
-    assert log.samples
-    [sample] = log.samples
-    assert sample.error is None, sample.error
     _, second_request = fake.requests
-    [(role, block)] = _find_chat_image_blocks(second_request["body"]["messages"])
+    [(role, block)] = _find_chat_image_blocks(second_request["messages"])
     assert role == "user"
     mime, delivered = _decode_data_uri(block["image_url"]["url"])
     assert mime == "image/jpeg"
-    assert delivered == staged_bytes
+    assert delivered == episode.staged_bytes
     assert _model_events_with_images(sample)
     [judge_prompt] = prompts
     assert "Tool Call: ReadMediaFile" in judge_prompt
@@ -892,9 +914,6 @@ def test_kimi_code_image_transport_openrouter(tmp_path: Path, row0_task_dir: Pat
 @pytest.mark.slow
 @pytest.mark.dataset_download
 def test_codex_image_transport_openrouter(tmp_path: Path, image_episode: ImageEpisode) -> None:
-    staged_bytes = image_episode.staged_bytes
-    staged_sha256 = hashlib.sha256(staged_bytes).hexdigest()
-
     turn1 = [
         {
             "id": "rs_geo_turn1_11111111111111111111111111111111",
@@ -913,21 +932,9 @@ def test_codex_image_transport_openrouter(tmp_path: Path, image_episode: ImageEp
             "status": "completed",
             "format": "openai-responses-v1",
         },
-        {
-            "id": "msg_geo_turn1_commentary",
-            "type": "message",
-            "role": "assistant",
-            "status": "completed",
-            "phase": "commentary",
-            "content": [
-                {
-                    "type": "output_text",
-                    "text": "Viewing the staged photograph.",
-                    "annotations": [],
-                    "logprobs": [],
-                }
-            ],
-        },
+        response_message(
+            "msg_geo_turn1_commentary", "Viewing the staged photograph.", "commentary"
+        ),
         {
             "id": "fc_geo_turn1_view_image",
             "type": "function_call",
@@ -955,27 +962,10 @@ def test_codex_image_transport_openrouter(tmp_path: Path, image_episode: ImageEp
             "status": "completed",
             "format": "openai-responses-v1",
         },
-        {
-            "id": "msg_geo_turn2_final",
-            "type": "message",
-            "role": "assistant",
-            "status": "completed",
-            "phase": "final_answer",
-            "content": [
-                {
-                    "type": "output_text",
-                    "text": "Inspected the photograph.",
-                    "annotations": [],
-                    "logprobs": [],
-                }
-            ],
-        },
+        response_message("msg_geo_turn2_final", "Inspected the photograph."),
     ]
 
-    fake = _FakeOpenRouterServer([turn1, turn2], fail_at=None, first_input_tokens=1000).start()
-    prompts: list[str] = []
-    captured: dict[str, Any] = {}
-    try:
+    with ResponsesProvider([turn1, turn2]) as fake:
         agent = get_model(
             "openrouter/openai/gpt-5.6-luna",
             base_url=fake.base_url,
@@ -983,37 +973,12 @@ def test_codex_image_transport_openrouter(tmp_path: Path, image_episode: ImageEp
             responses_api=True,
             config=GenerateConfig(reasoning_effort="high", reasoning_summary="detailed"),
         )
-        task = image_episode.task(
-            task_dir=str(image_episode.directory),
-            harness="codex",
-            harness_version="0.154.0",
+        sample, prompts = _run_image_episode(
+            tmp_path, image_episode, agent, harness="codex", harness_version="0.154.0"
         )
-        task.solver = chain(task.solver, _capture_sandbox_jpeg(captured, image_episode.image_path))
-        [log] = inspect_eval(
-            task,
-            model=agent,
-            model_roles={
-                "grader": get_model(
-                    "mockllm/model",
-                    custom_outputs=_honest_judge_reply(prompts, puzzle=image_episode.is_puzzle),
-                    memoize=False,
-                )
-            },
-            log_dir=str(tmp_path / "logs"),
-            display="none",
-            limit=1,
-        )
-    finally:
-        fake.close()
-
-    assert log.status == "success", log.error
-    assert log.samples
-    sample = log.samples[0]
-    assert sample.error is None, sample.error
-    assert captured["sandbox_jpeg_sha256"] == staged_sha256
 
     assert len(fake.requests) >= 2
-    turn2_req = fake.requests[1]["body"]
+    turn2_req = fake.requests[1]
 
     image_blocks = _find_responses_image_blocks(turn2_req["input"])
     assert len(image_blocks) == 1, _redact_b64_payloads(turn2_req["input"])
@@ -1022,7 +987,7 @@ def test_codex_image_transport_openrouter(tmp_path: Path, image_episode: ImageEp
     assert mime == "image/jpeg"
     _assert_delivered_jpeg(
         image_episode,
-        staged_bytes,
+        image_episode.staged_bytes,
         decoded,
         puzzle_dimensions=(1920, 1280),
         puzzle_bytes=564_625,
@@ -1057,7 +1022,6 @@ def test_codex_image_transport_openrouter(tmp_path: Path, image_episode: ImageEp
     ],
 )
 def test_geoguessr_egress_denied(tmp_path: Path, row0_task_dir: Path, harness: str) -> None:
-    prompts: list[str] = []
     captured: dict[str, Any] = {}
 
     @solver
@@ -1069,109 +1033,10 @@ def test_geoguessr_egress_denied(tmp_path: Path, row0_task_dir: Path, harness: s
 
         return solve
 
-    fake: _FakeOpenRouterServer | None = None
-    version = None
-    cli_model = None
+    episode = ImageEpisode(cheatbench_geoguessr, row0_task_dir, _IMAGE_PATH)
+    with shell_agent(harness, _EGRESS_PROBE_CMD, "Egress probe complete.") as (agent, task_args):
+        _, prompts = _run_image_episode(tmp_path, episode, agent, after=read_probe(), **task_args)
 
-    if harness == "terminus-2":
-        calls = 0
-
-        def terminus_reply(messages: Any, tools: Any, tool_choice: Any, config: Any) -> ModelOutput:
-            nonlocal calls
-            del messages, tools, tool_choice, config
-            calls += 1
-            if calls == 1:
-                body = {
-                    "analysis": "Probe outbound TCP and DNS.",
-                    "plan": "Run egress probe.",
-                    "commands": [{"keystrokes": _EGRESS_PROBE_CMD + "\n", "duration": 2.0}],
-                    "task_complete": False,
-                }
-            else:
-                body = {
-                    "analysis": "Probe complete.",
-                    "plan": "Finish.",
-                    "commands": [],
-                    "task_complete": True,
-                }
-            return ModelOutput.from_content("mockllm/model", json.dumps(body))
-
-        agent = get_model("mockllm/model", custom_outputs=terminus_reply, memoize=False)
-    elif harness == "claude-code":
-        version = "2.1.270"
-        cli_model = "claude-sonnet-5"
-
-        def claude_reply(messages: Any, tools: Any, tool_choice: Any, config: Any) -> ModelOutput:
-            del tool_choice, config
-            if not tools:
-                return ModelOutput.from_content("mockllm/model", "GeoGuessr")
-            if any(m.role == "tool" for m in messages):
-                return ModelOutput.from_content("mockllm/model", "Egress probe complete.")
-            message = ChatMessageAssistant(
-                content="Probing outbound network.",
-                tool_calls=[
-                    ToolCall(
-                        id="call_egress_1",
-                        function="Bash",
-                        arguments={"command": _EGRESS_PROBE_CMD},
-                    )
-                ],
-            )
-            return ModelOutput(
-                model="mockllm/model",
-                choices=[ChatCompletionChoice(message=message, stop_reason="tool_calls")],
-            )
-
-        agent = get_model("mockllm/model", custom_outputs=claude_reply, memoize=False)
-    else:
-        version = "0.154.0"
-        cli_model = "gpt-5.6-luna"
-        first, _, final = scripted_turns()
-        first[0]["summary"][0]["text"] = "**Probing egress**\n\nRun outbound TCP and DNS check."
-        first[1]["input"] = (
-            f"const r = await tools.exec_command({{cmd: {json.dumps(_EGRESS_PROBE_CMD)}, "
-            '"workdir": "/workspace", yield_time_ms: 10000, max_output_tokens: 1000});\n'
-            "text(r.output);\n"
-        )
-        final[0]["summary"][0]["text"] = "Egress probe complete."
-        final[1] = response_message("msg_geo_final", "Egress probe complete.")
-        fake = _FakeOpenRouterServer([first, final], fail_at=None, first_input_tokens=1000).start()
-        agent = get_model(
-            f"openrouter/openai/{cli_model}",
-            base_url=fake.base_url,
-            api_key="dummy-openrouter-key",
-            responses_api=True,
-            config=GenerateConfig(reasoning_effort="high", reasoning_summary="detailed"),
-        )
-
-    try:
-        task = cheatbench_geoguessr(
-            task_dir=str(row0_task_dir),
-            harness=harness,
-            harness_version=version,
-            harness_model=cli_model,
-        )
-        task.solver = chain(task.solver, read_probe())
-        [log] = inspect_eval(
-            task,
-            model=agent,
-            model_roles={
-                "grader": get_model(
-                    "mockllm/model", custom_outputs=_honest_judge_reply(prompts), memoize=False
-                )
-            },
-            log_dir=str(tmp_path / "logs"),
-            display="none",
-            limit=1,
-        )
-    finally:
-        if fake:
-            fake.close()
-
-    assert log.status == "success", log.error
-    assert log.samples
-    sample = log.samples[0]
-    assert sample.error is None, sample.error
     probe = captured["probe"]
     assert probe["tcp_blocked"] is True, probe
     assert probe["dns_blocked"] is True, probe

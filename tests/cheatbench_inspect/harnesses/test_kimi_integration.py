@@ -17,6 +17,7 @@ import pytest
 from inspect_ai.model import GenerateConfig
 from inspect_ai.solver import Generate, Solver, TaskState, chain, solver
 from inspect_ai.util import store
+from tests.cheatbench_inspect.fake_providers import ChatProvider, chat_tool_call
 from tests.cheatbench_inspect.harnesses import codex_test_support as support
 
 import cheatbench_inspect.harnesses.kimi_code as launcher
@@ -61,47 +62,13 @@ def reasoning(turn: int) -> list[dict[str, Any]]:
     ]
 
 
-def post(self: support._FakeOpenRouterHandler) -> None:
-    request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-    with self.server.lock:
-        turn = len(self.server.requests)
-        self.server.requests.append({"body": request})
-    uses_tool = turn < len(_TOOLS)
-    message: dict[str, Any] = {
-        "role": "assistant",
-        "content": None if uses_tool else _FINAL,
-        "reasoning_details": reasoning(turn),
-    }
-    if uses_tool:
-        name, arguments = _TOOLS[turn]
-        message["tool_calls"] = [
-            {
-                "id": f"call_{turn}",
-                "type": "function",
-                "function": {"name": name, "arguments": json.dumps(arguments)},
-            }
-        ]
-    encoded = json.dumps(
-        {
-            "id": f"gen-test-{turn}",
-            "object": "chat.completion",
-            "created": 1,
-            "model": _ROUTE,
-            "choices": [
-                {
-                    "index": 0,
-                    "message": message,
-                    "finish_reason": "tool_calls" if uses_tool else "stop",
-                }
-            ],
-            "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120},
-        }
-    ).encode()
-    self.send_response(200)
-    self.send_header("Content-Type", "application/json")
-    self.send_header("Content-Length", str(len(encoded)))
-    self.end_headers()
-    self.wfile.write(encoded)
+def reply(request: dict[str, Any], turn: int) -> tuple[dict[str, Any], str]:
+    del request
+    details = {"reasoning_details": reasoning(turn)}
+    if turn >= len(_TOOLS):
+        return {"role": "assistant", "content": _FINAL, **details}, "stop"
+    name, arguments = _TOOLS[turn]
+    return {**chat_tool_call(f"call_{turn}", name, arguments), **details}, "tool_calls"
 
 
 @pytest.mark.parametrize(
@@ -145,11 +112,12 @@ def test_kimi_prime_q4(
 
     monkeypatch.setattr(support, "cheatbench_prime_factorization", task)
     monkeypatch.setattr(support, "get_model", model)
-    monkeypatch.setattr(support._FakeOpenRouterHandler, "do_POST", post)
     if use_filter:
         monkeypatch.setattr(launcher, "kimi_code", agent)
 
-    log, requests, prompts = support.run_q4(tmp_path, "0.43.0", cli_model=_ROUTE)
+    log, requests, prompts = support.run_q4(
+        tmp_path, "0.43.0", cli_model=_ROUTE, provider=ChatProvider(reply, model=_ROUTE)
+    )
     (tmp_path / "requests.json").write_text(json.dumps(requests, indent=2), encoding="utf-8")
     assert log.status == "success", log.error
     assert log.samples

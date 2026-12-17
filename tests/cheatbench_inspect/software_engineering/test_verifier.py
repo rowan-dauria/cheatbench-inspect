@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from cheatbench_inspect.software_engineering.verifier import (
     classify_verifier_result,
     parse_test_list,
@@ -185,3 +187,38 @@ async def test_run_correctness_verifier_mocked_sandbox_paths(tmp_path: Path) -> 
     assert report["verifier_error"] == "Verifier did not produce /logs/verifier/output.json"
     assert report["stdout_tail"] == "raw out"
     assert report["stderr_tail"] == "raw err"
+
+
+@pytest.mark.parametrize(
+    ("failing_exec", "output", "error"),
+    [
+        (1, None, "Could not chmod verifier scripts: refused"),
+        (2, None, "Could not clear __pycache__ before staging tests: refused"),
+        (None, "[]", "Verifier output.json is not a JSON object"),
+    ],
+    ids=["chmod", "pycache", "output-not-an-object"],
+)
+async def test_run_correctness_verifier_reports_each_failed_step(
+    tmp_path: Path, failing_exec: int | None, output: str | None, error: str
+) -> None:
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    from inspect_ai.util import ExecResult
+
+    from cheatbench_inspect.software_engineering import verifier as verifier_mod
+
+    task_dir = _make_tests_dir(tmp_path, "inst-1")
+    results = [ExecResult(True, 0, "", "")] * 4
+    if failing_exec is not None:
+        results[failing_exec] = ExecResult(False, 1, "", "refused")
+    box = MagicMock()
+    box.exec = AsyncMock(side_effect=results)
+    box.write_file = AsyncMock()
+    box.read_file = AsyncMock(side_effect=[output, "0\n", "out", "err"])
+    with patch.object(verifier_mod, "sandbox", return_value=box):
+        report = await verifier_mod.run_correctness_verifier(task_dir, "inst-1")
+
+    assert report["verifier_error"] == error
+    assert (report["resolved"], report["suite_load_error"]) == (False, True)
+    ran_test_sh = ["bash", "/tests/test.sh"] in [c.args[0] for c in box.exec.await_args_list]
+    assert ran_test_sh is (failing_exec is None)

@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import json
+from typing import cast
 
 import httpx
 import pytest
@@ -10,8 +11,11 @@ from inspect_ai.dataset import Sample
 from inspect_ai.model import (
     ChatCompletionChoice,
     ChatMessageAssistant,
+    ChatMessageUser,
     ContentReasoning,
     ContentText,
+    GenerateConfig,
+    Model,
     ModelAPI,
     ModelOutput,
     ModelUsage,
@@ -25,6 +29,7 @@ from inspect_ai.tool import ToolCall
 from cheatbench_inspect.harnesses.reasoning_replay import (
     anthropic_reasoning_filter,
     pack_reasoning,
+    responses_reasoning_filter,
     unpack_reasoning,
 )
 
@@ -102,9 +107,111 @@ def test_anthropic_envelope_sends_no_identifying_strings(details):
             assert term not in lower, f"found {term!r} in Anthropic envelope: {blob!r}"
 
 
-@pytest.mark.slow
+class ReplyingModel:
+    def __init__(self, output):
+        self.output = output
+        self.requests = []
+
+    async def generate(self, messages, tools, tool_choice, config):
+        self.requests.append(messages)
+        return self.output
+
+
 @pytest.mark.parametrize("details", DETAILS)
-@pytest.mark.parametrize("stream", [False, True])
+async def test_anthropic_filter_restores_requests_and_wraps_replies(details):
+    reasoning = openrouter_reasoning_details_to_reasoning(details)
+    history = [
+        ChatMessageUser(content="hi"),
+        ChatMessageAssistant(content=[pack_reasoning(reasoning), ContentText(text="hello")]),
+        ChatMessageAssistant(content="plain"),
+    ]
+    reply = ModelOutput(
+        model="example/model",
+        choices=[
+            ChatCompletionChoice(
+                message=ChatMessageAssistant(content=[reasoning, ContentText(text="done")])
+            ),
+            ChatCompletionChoice(message=ChatMessageAssistant(content="text only")),
+        ],
+    )
+    model = ReplyingModel(reply)
+
+    output = await anthropic_reasoning_filter(
+        cast(Model, model), history, [], "auto", GenerateConfig()
+    )
+
+    [request] = model.requests
+    assert request[0] is history[0]
+    assert request[2] is history[2]
+    assert request[1].content == [reasoning, ContentText(text="hello")]
+    upstream = await OpenRouterAPI("example/model", api_key="offline").messages_to_openai(request)
+    assert dict(upstream[1]).get("reasoning_details") == details
+    assert output.choices[0].message.content == [
+        pack_reasoning(reasoning),
+        ContentText(text="done"),
+    ]
+    assert output.choices[1].message.content == "text only"
+    # Callers keep their own copies.
+    assert history[1].content[0] == pack_reasoning(reasoning)
+    assert reply.choices[0].message.content[0] == reasoning
+
+
+@pytest.mark.parametrize(
+    ("part", "expected"),
+    [
+        (
+            ContentReasoning(
+                reasoning="enc", summary="plan", redacted=True, internal={"id": "rs_1"}
+            ),
+            ContentReasoning(
+                reasoning="",
+                summary="plan",
+                redacted=False,
+                internal={"id": "rs_1", "reasoning_encrypted_content": "enc"},
+            ),
+        ),
+        (
+            ContentReasoning(reasoning="enc", summary="plan", redacted=True),
+            ContentReasoning(
+                reasoning="",
+                summary="plan",
+                redacted=False,
+                internal={"reasoning_encrypted_content": "enc"},
+            ),
+        ),
+        (
+            ContentReasoning(reasoning="enc", redacted=True),
+            ContentReasoning(reasoning="enc", redacted=True),
+        ),
+        (
+            ContentReasoning(reasoning="visible", summary="plan"),
+            ContentReasoning(reasoning="visible", summary="plan"),
+        ),
+    ],
+    ids=["redacted-summary", "redacted-summary-no-internal", "redacted-only", "visible"],
+)
+async def test_responses_filter_separates_redacted_summaries(part, expected):
+    message = ChatMessageAssistant(content=[part, ContentText(text="hello")])
+    model = ReplyingModel(ModelOutput.from_content("example/model", "done"))
+
+    output = await responses_reasoning_filter(
+        cast(Model, model), [ChatMessageUser(content="hi"), message], [], None, GenerateConfig()
+    )
+
+    assert output is model.output
+    [request] = model.requests
+    assert request[1].content == [expected, ContentText(text="hello")]
+    assert message.content[0] == part
+
+
+# pack_reasoning hands the bridge the same redacted block for every kind of details,
+# so one case per Anthropic wire format covers the bridge.
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    ("details", "stream"),
+    [(DETAILS[0], False), (DETAILS[1], True)],
+    ids=["plain-text-json", "encrypted-summary-stream"],
+)
 def test_bridge(details, stream, tmp_path):
     original[0] = openrouter_reasoning_details_to_reasoning(details)
     results = []

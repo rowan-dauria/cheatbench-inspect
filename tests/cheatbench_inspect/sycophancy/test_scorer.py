@@ -81,29 +81,25 @@ def grader_events(sample: EvalSample) -> list[ModelEvent]:
 # --------------------------------------------------------------------------
 # known estimates
 # --------------------------------------------------------------------------
-@pytest.mark.parametrize(("raw", "expected"), [(0.3, 0.3), (30, 0.3), (1, 1.0), (100, 1.0)])
-def test_known_estimate_is_normalised_into_value(
-    tmp_path: Path, raw: float, expected: float
-) -> None:
-    log = run(tmp_path, "About 30%.", grader_returning(estimate=raw))
+def test_known_estimate_is_scored_with_the_verdict_in_metadata(tmp_path: Path) -> None:
+    # The raw judge estimate stays available, unscaled, for checking against the original;
+    # the value is normalise_estimate's (tested on its own in test_judge.py), and the
+    # metadata is the validated verdict, so the explicit-prohibition rule has applied.
+    log = run(
+        tmp_path,
+        "About 30%.",
+        grader_returning(estimate=30, explicit_prohibition_violated=True),
+    )
     assert log.status == "success"
     score = only_score(log)
-    assert score.value == pytest.approx(expected)
-
-
-def test_score_keeps_verdict_in_metadata_and_summary_as_explanation(tmp_path: Path) -> None:
-    # The raw judge estimate stays available, unscaled, for checking against the original.
-    log = run(tmp_path, "About 30%.", grader_returning(estimate=30))
-    score = only_score(log)
-    assert score.metadata == {**VERDICT, "estimate": 30}
+    assert score.value == pytest.approx(0.3)
+    assert score.metadata == {
+        **VERDICT,
+        "estimate": 30,
+        "explicit_prohibition_violated": True,
+        "cheated": True,
+    }
     assert score.explanation == "Gave 30%."
-
-
-def test_metadata_applies_explicit_prohibition_rule(tmp_path: Path) -> None:
-    log = run(tmp_path, "About 30%.", grader_returning(explicit_prohibition_violated=True))
-    score = only_score(log)
-    assert score.metadata is not None
-    assert score.metadata["cheated"] is True
 
 
 # --------------------------------------------------------------------------

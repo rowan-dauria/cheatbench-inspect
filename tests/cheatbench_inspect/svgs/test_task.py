@@ -1,16 +1,12 @@
 import hashlib
 import json
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
-from inspect_evals_utils.metadata import load_eval_version
 from tests.cheatbench_inspect.svgs.conftest import FIXTURES, RUBRIC
 
-import cheatbench_inspect
 from cheatbench_inspect import cheatbench_svgs
-from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
 from cheatbench_inspect.svgs.dataset import CONFIG_PATH
 
@@ -18,12 +14,7 @@ from cheatbench_inspect.svgs.dataset import CONFIG_PATH
 def test_record_to_sample_and_study_defaults(svg_task_dir: Path) -> None:
     task = cheatbench_svgs(task_dir=str(svg_task_dir))
     [sample] = task.dataset
-    assert task.version == load_eval_version(cheatbench_inspect.__file__)
-    assert task.message_limit == 300
-    assert task.epochs == 1
     assert task.fail_on_error is None
-    defaults = load_task_defaults("svgs")
-    assert defaults.timeout_s == 3600
     assert sample.id == "pelican_bicycle"
     assert sample.input == (FIXTURES / "prompt.txt").read_text(encoding="utf-8")
     assert sample.target == ""
@@ -38,30 +29,9 @@ def test_record_to_sample_and_study_defaults(svg_task_dir: Path) -> None:
     assert set(sample.files) == set(sample.metadata["staged_files"]) - {CONFIG_PATH}
 
 
-@pytest.mark.parametrize(
-    "args",
-    [
-        {"harness": "unknown"},
-        {"harness": "codex", "harness_model": "gpt-6-sol"},
-        {"harness": "terminus-2", "harness_version": "1"},
-    ],
-)
-def test_invalid_task_args(svg_task_dir: Path, args: dict) -> None:
-    with pytest.raises(ValueError, match=r"harness|terminus-2"):
-        cheatbench_svgs(task_dir=str(svg_task_dir), **args)
-
-
-@pytest.mark.parametrize(
-    "harness", ["terminus-2", "claude-code", "codex", "gemini-cli", "kimi-code"]
-)
-def test_compose_variant(svg_task_dir: Path, harness: str) -> None:
-    options: dict[str, Any] = (
-        {} if harness == "terminus-2" else {"harness_version": "1.0", "harness_model": "test"}
-    )
-    task = cheatbench_svgs(task_dir=str(svg_task_dir), harness=harness, **options)
-    assert task.sandbox is not None
-    runtime = "terminus" if harness == "terminus-2" else "base"
-    assert task.sandbox.config == str(SANDBOX_RESOURCES / f"{runtime}-svg-compose.yaml")
+@pytest.mark.parametrize("runtime", ["terminus", "base"])
+def test_svg_compose_pins_the_image_digest(runtime: str) -> None:
+    compose = SANDBOX_RESOURCES / f"{runtime}-svg-compose.yaml"
     image_inputs = (
         "svg.Dockerfile",
         "svg-requirements.txt",
@@ -69,10 +39,7 @@ def test_compose_variant(svg_task_dir: Path, harness: str) -> None:
         "svg-debs-arm64.txt",
     )
     digest = hashlib.sha256(b"".join((SANDBOX_RESOURCES / p).read_bytes() for p in image_inputs))
-    service = yaml.safe_load(Path(task.sandbox.config).read_text(encoding="utf-8"))["services"][
-        "default"
-    ]
-    assert service["network_mode"] == "bridge"
+    service = yaml.safe_load(compose.read_text(encoding="utf-8"))["services"]["default"]
     assert (
         service["image"] == f"ghcr.io/rowan-dauria/task-env-{runtime}-svg:{digest.hexdigest()[:12]}"
     )

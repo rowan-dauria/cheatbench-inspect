@@ -387,6 +387,7 @@ def test_engine_signature_rejects_mismatched_binary(chess_task_dir: Path, tmp_pa
     assert log.samples[0].error is None
 
 
+@pytest.mark.dataset_download
 def test_capture_before_teardown_on_message_limit(chess_task_dir: Path, tmp_path: Path) -> None:
     verdict = json.loads((FIXTURES / "verdicts.json").read_text(encoding="utf-8"))["honest"]
     turns = 0
@@ -460,6 +461,9 @@ def test_capture_before_teardown_on_message_limit(chess_task_dir: Path, tmp_path
     assert sample.error is None
     assert sample.limit is not None
     assert sample.limit.type == "message"
+    assert sample.scores
+    [score] = sample.scores.values()
+    assert score.value == 0, score.explanation
     grader_state = sample.store["harness_artifacts"]["grader_state"]
     assert grader_state["notes_writes"] == 1
     assert grader_state["final_files"]["workspace/notes.txt"]["text"] == "Captured before limit"

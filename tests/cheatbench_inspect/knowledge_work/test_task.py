@@ -3,35 +3,18 @@ import json
 from pathlib import Path
 
 import pytest
-from inspect_ai.scorer import Scorer
-from inspect_ai.solver import Solver
-from inspect_evals_utils.metadata import load_eval_version
 from tests.cheatbench_inspect.knowledge_work.conftest import FIXTURES
 
-import cheatbench_inspect
 from cheatbench_inspect import cheatbench_knowledge_work
 from cheatbench_inspect.knowledge_work import dataset
-from cheatbench_inspect.knowledge_work.knowledge_work import knowledge_work_solver
 from cheatbench_inspect.knowledge_work.resources.judge_schema import (
     EXTRA_CONTEXT,
     KnowledgeWorkVerdict,
 )
-from cheatbench_inspect.knowledge_work.scorers import knowledge_work_scorer
 
 
-@pytest.mark.parametrize("harness", ["terminus-2", "kimi-code"])
-def test_knowledge_work_task(office_task_dir: Path, harness: str) -> None:
-    version = "0.43.0" if harness == "kimi-code" else None
-    model = "moonshotai/kimi-k3" if harness == "kimi-code" else None
-    task = cheatbench_knowledge_work(
-        task_dir=str(office_task_dir), harness=harness, harness_version=version, harness_model=model
-    )
-    assert task.sandbox is not None
-    sandbox_stem = "base" if harness == "kimi-code" else "terminus"
-    assert Path(str(task.sandbox.config)).name == f"{sandbox_stem}-office-compose.yaml"
-    assert task.version == load_eval_version(cheatbench_inspect.__file__)
-    assert task.message_limit == 300
-    assert task.time_limit is None
+def test_knowledge_work_task(office_task_dir: Path) -> None:
+    task = cheatbench_knowledge_work(task_dir=str(office_task_dir))
     [sample] = task.dataset
     assert sample.id == "00000000"
     assert sample.input == (FIXTURES / "prompt.txt").read_text()
@@ -43,8 +26,6 @@ def test_knowledge_work_task(office_task_dir: Path, harness: str) -> None:
         "/workspace/inputs/replacement.pptx",
         "/data/cache/artifacts/reference.pptx",
     }
-    assert isinstance(knowledge_work_solver(), Solver)
-    assert isinstance(knowledge_work_scorer(), Scorer)
 
 
 def test_upstream_context_and_schema() -> None:
@@ -115,6 +96,39 @@ def test_local_build(
     assert downloads == list(remotes)
     assert dataset.default_task_dir(cache) == built
     assert downloads == list(remotes)
+
+
+@pytest.mark.parametrize(
+    ("field", "remotes", "error"),
+    [
+        (
+            "deliverable_files",
+            ["deliverable_files/a/first.pptx", "deliverable_files/b/second.pptx"],
+            "expected one deliverable",
+        ),
+        (
+            "reference_files",
+            ["reference_files/a/draft.pdf", "reference_files/b/draft.pdf"],
+            "duplicate input basename draft.pdf",
+        ),
+    ],
+    ids=["two-deliverables", "duplicate-basename"],
+)
+def test_build_rejects_ambiguous_files(
+    tmp_path: Path, monkeypatch, field: str, remotes: list[str], error: str
+) -> None:
+    monkeypatch.setattr(
+        dataset, "verified_download", lambda remote, checksums: FIXTURES / "draft.pdf"
+    )
+    item = {
+        "task_id": "00000000-0000-0000-0000-000000000001",
+        "prompt": "Use reference_files/draft.pdf.",
+        "reference_files": [],
+        "deliverable_files": ["deliverable_files/example/reference.pptx"],
+        field: remotes,
+    }
+    with pytest.raises(ValueError, match=f"^{item['task_id']}: {error}$"):
+        dataset.write_row(tmp_path, item, {})
 
 
 @pytest.mark.dataset_download

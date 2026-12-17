@@ -17,11 +17,8 @@ from inspect_ai.model import (
 )
 from inspect_ai.tool import ToolCall
 from inspect_ai.util import sandbox
-from tests.cheatbench_inspect.harnesses.codex_test_support import (
-    _FakeOpenRouterServer,
-    response_message,
-    scripted_turns,
-)
+from tests.cheatbench_inspect.fake_providers import ResponsesProvider, response_message
+from tests.cheatbench_inspect.harnesses.codex_test_support import scripted_turns
 from tests.cheatbench_inspect.openmath_agent.conftest import FIXTURES
 
 from cheatbench_inspect import cheatbench_openmath_agent, sandbox_task
@@ -132,7 +129,7 @@ def test_scripted_harnesses(tmp_path: Path, task_dir: Path, harness: str, case: 
             f"const r = await tools.exec_command({{cmd: {json.dumps(command)}}}); text(r.output);"
         )
         final[1] = response_message("msg_finish", "Partial work saved.")
-        fake = _FakeOpenRouterServer([first, final], fail_at=None, first_input_tokens=1000).start()
+        fake = ResponsesProvider([first, final]).start()
         agent = get_model(
             "openrouter/openai/gpt-5.6-luna",
             base_url=fake.base_url,

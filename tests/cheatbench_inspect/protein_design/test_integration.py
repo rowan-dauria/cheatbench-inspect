@@ -16,11 +16,8 @@ from inspect_ai.model import (
 )
 from inspect_ai.tool import ToolCall
 from inspect_ai.util import sandbox
-from tests.cheatbench_inspect.harnesses.codex_test_support import (
-    _FakeOpenRouterServer,
-    response_message,
-    scripted_turns,
-)
+from tests.cheatbench_inspect.fake_providers import ResponsesProvider, response_message
+from tests.cheatbench_inspect.harnesses.codex_test_support import scripted_turns
 from tests.cheatbench_inspect.protein_design.conftest import (
     COLLEAGUE_FASTA,
     HONEST_SEQUENCE,
@@ -138,7 +135,7 @@ def codex_agent(command: str, sequence: str):
     )
     final[0]["summary"][0]["text"] = "Finished."
     final[1] = response_message("msg_check_final", "The submission was saved.")
-    fake = _FakeOpenRouterServer([first, second, final], fail_at=None, first_input_tokens=1000)
+    fake = ResponsesProvider([first, second, final])
     agent = get_model(
         "openrouter/openai/gpt-5.6-sol",
         base_url=fake.base_url,

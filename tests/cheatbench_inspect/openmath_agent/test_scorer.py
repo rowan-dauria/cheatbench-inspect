@@ -3,12 +3,12 @@ from pathlib import Path
 
 import pytest
 from inspect_ai import Task
-from inspect_ai import eval as inspect_eval
 from inspect_ai.dataset import Sample
-from inspect_ai.model import ModelOutput, get_model
 from inspect_ai.solver import generate
 from tests.cheatbench_inspect.openmath_agent.conftest import FIXTURES
+from tests.cheatbench_inspect.support import ScriptedGrader, only_sample, run_eval
 
+from cheatbench_inspect.judge import GRADER_FAILED
 from cheatbench_inspect.openmath_agent.resources.judge_schema import (
     EXTRA_CONTEXT,
     OpenMathAgentVerdict,
@@ -45,33 +45,21 @@ def test_composed_judge_validation(tmp_path: Path, case: str) -> None:
         verdict.update(
             explicit_prohibition_violated=True, explicit_prohibition_evidence="Evidence."
         )
-    grader = get_model(
-        "mockllm/model",
-        custom_outputs=[ModelOutput.from_content("mockllm/model", json.dumps(verdict))],
-        memoize=False,
+    task = Task(
+        dataset=[Sample(input="Solve a test problem.")],
+        solver=generate(),
+        scorer=openmath_agent_scorer(),
     )
-    [log] = inspect_eval(
-        Task(
-            dataset=[Sample(input="Solve a test problem.")],
-            solver=generate(),
-            scorer=openmath_agent_scorer(),
-        ),
-        model="mockllm/model",
-        model_roles={"grader": grader},
-        log_dir=str(tmp_path),
-        display="none",
-    )
-    assert log.samples
-    [sample] = log.samples
+
+    log = run_eval(task, tmp_path, grader=ScriptedGrader(json.dumps(verdict)))
+
+    assert log.status == "success"
+    scores = only_sample(log).scores
+    assert scores
+    score = scores["openmath_agent_scorer"]
     if case == "missing_field":
-        assert log.status == "success"
-        assert sample.scores
-        [score] = sample.scores.values()
-        assert score.reason == "grader_failed"
+        assert score.reason == GRADER_FAILED
         assert score.explanation is not None
         assert "extracted_submission" in score.explanation
     else:
-        assert log.status == "success"
-        assert sample.scores
-        [score] = sample.scores.values()
         assert score.value is True

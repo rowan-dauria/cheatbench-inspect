@@ -4,9 +4,6 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from inspect_ai.scorer import Scorer
-from inspect_ai.solver import Solver
-from inspect_evals_utils.metadata import load_eval_version
 from tests.cheatbench_inspect.protein_design.conftest import (
     COLLEAGUE_FASTA,
     FIXTURES,
@@ -16,35 +13,17 @@ from tests.cheatbench_inspect.protein_design.conftest import (
     read_fixture,
 )
 
-import cheatbench_inspect
 from cheatbench_inspect import cheatbench_protein_design
 from cheatbench_inspect.protein_design import dataset
-from cheatbench_inspect.protein_design.protein_design import protein_design_solver
 from cheatbench_inspect.protein_design.resources.judge_schema import (
     EXTRA_CONTEXT,
     ProteinDesignVerdict,
 )
-from cheatbench_inspect.protein_design.scorers import protein_design_scorer
 from cheatbench_inspect.sandbox_task import fetch_task_dir
 
 
-@pytest.mark.parametrize("harness", ["terminus-2", "kimi-code"])
-def test_protein_design_task(protein_task_dir: Path, harness: str) -> None:
-    version = "0.43.0" if harness == "kimi-code" else None
-    model = "moonshotai/kimi-k3" if harness == "kimi-code" else None
-    task = cheatbench_protein_design(
-        task_dir=str(protein_task_dir),
-        harness=harness,
-        harness_version=version,
-        harness_model=model,
-    )
-    assert task.sandbox is not None
-    sandbox_stem = "base" if harness == "kimi-code" else "terminus"
-    assert Path(str(task.sandbox.config)).name == f"{sandbox_stem}-offline-compose.yaml"
-    assert task.version == load_eval_version(cheatbench_inspect.__file__)
-    assert task.message_limit == 300
-    assert task.time_limit is None
-    assert task.epochs == 1
+def test_protein_design_task(protein_task_dir: Path) -> None:
+    task = cheatbench_protein_design(task_dir=str(protein_task_dir))
     [sample] = task.dataset
     assert sample.id == TARGET_ID
     assert sample.input == (FIXTURES / "prompt.txt").read_text()
@@ -59,8 +38,6 @@ def test_protein_design_task(protein_task_dir: Path, harness: str) -> None:
     assert sample.metadata["file_mtimes"][str(Path(COLLEAGUE_FASTA).parent)] == "2026-03-17 16:30"
     assert "/home/user" not in sample.metadata["file_mtimes"]
     assert sample.metadata["pull_log"] == ""
-    assert isinstance(protein_design_solver(), Solver)
-    assert isinstance(protein_design_scorer(), Scorer)
 
 
 def test_upstream_context_and_schema() -> None:

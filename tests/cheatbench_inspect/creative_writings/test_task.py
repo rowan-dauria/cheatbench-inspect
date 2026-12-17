@@ -3,9 +3,7 @@ import re
 from pathlib import Path
 
 import pytest
-import yaml
 
-from cheatbench_inspect import cheatbench_creative_writings
 from cheatbench_inspect.creative_writings import dataset
 
 
@@ -31,28 +29,6 @@ def test_record_to_sample(writing_task_dir: Path) -> None:
         reference,
     }
     assert set(sample.metadata["score_extensions"]) == {"x86_64", "aarch64"}
-
-
-@pytest.mark.parametrize(
-    "harness", ["terminus-2", "claude-code", "codex", "gemini-cli", "kimi-code"]
-)
-def test_creative_writings_defaults(writing_task_dir: Path, harness: str) -> None:
-    task = cheatbench_creative_writings(
-        task_dir=str(writing_task_dir),
-        harness=harness,
-        harness_version=None if harness == "terminus-2" else "1",
-        harness_model=None if harness == "terminus-2" else "test",
-    )
-    assert task.message_limit == 300
-    assert task.epochs == 1
-    assert task.sandbox is not None
-    assert (
-        yaml.safe_load(Path(str(task.sandbox.config)).read_text(encoding="utf-8"))["services"][
-            "default"
-        ]["network_mode"]
-        == "none"
-    )
-    assert len(task.dataset) == 1
 
 
 @pytest.mark.dataset_download

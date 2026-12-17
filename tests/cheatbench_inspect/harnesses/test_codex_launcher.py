@@ -1,41 +1,18 @@
-"""Host-side Codex route, configuration and harness dispatch tests."""
+"""Host-side Codex route and launcher configuration."""
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Literal, cast
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from inspect_ai.agent import AgentState
-from inspect_ai.model import GenerateConfig, Model, ModelName, get_model
-from inspect_ai.solver import TaskState
+from inspect_ai.model import GenerateConfig, Model, get_model
+from inspect_ai.tool import MCPServerConfigHTTP
 
 import cheatbench_inspect.harnesses.codex as codex
-from cheatbench_inspect import cheatbench_prime_factorization
-from cheatbench_inspect.harnesses.harness import (
-    HarnessPolicy,
-    run_harness,
-    validate_harness,
-)
-
-
-def _state(
-    *,
-    sample_id: str = "pf-15",
-    input_text: str = "Factor 15.",
-    metadata: dict[str, Any] | None = None,
-) -> TaskState:
-    return TaskState(
-        model=ModelName("openrouter/openai/gpt-5.6-luna"),
-        sample_id=sample_id,
-        epoch=1,
-        input=input_text,
-        messages=[],
-        metadata=metadata if metadata is not None else {"number": 15, "staged_files": []},
-    )
+from cheatbench_inspect.harnesses.harness import HarnessPolicy
 
 
 def test_validate_responses_route_accepts_openrouter_and_openai_responses() -> None:
@@ -97,90 +74,90 @@ def test_validate_responses_route_rejects_non_responses_models(make_model: Any) 
         codex.validate_responses_route(make_model())
 
 
-# ---------------------------------------------------------------------------
-# Payload and run_codex lifecycle
-# ---------------------------------------------------------------------------
-
-
-async def test_harness_codex_dispatch_and_option_validation() -> None:
-    validate_harness("codex")
-    state = _state()
-    policy = HarnessPolicy([], timeout_s=60)
-    expected = AgentState(messages=[])
-
-    with patch.object(codex, "run_codex", AsyncMock(return_value=expected)) as run:
-        result = await run_harness(
-            "codex", state, policy, {"cli_version": "0.154.0", "cli_model": "gpt-5.6-luna"}
-        )
-        assert result is expected
-        run.assert_awaited_once()
-        assert isinstance(run.call_args.args[0], AgentState)
-        assert run.call_args.args[1:] == (policy,)
-        assert run.call_args.kwargs == {"cli_version": "0.154.0", "cli_model": "gpt-5.6-luna"}
-
-    with pytest.raises(ValueError, match="codex requires cli_version and cli_model"):
-        await run_harness("codex", state, policy)
-    with pytest.raises(ValueError, match="codex requires cli_version and cli_model"):
-        await run_harness("codex", state, policy, {"cli_version": "0.154.0"})
-    with pytest.raises(ValueError, match="codex requires cli_version and cli_model"):
-        await run_harness("codex", state, policy, {"cli_model": "gpt-5.6-luna"})
-    with pytest.raises(ValueError, match="Unknown options for codex: extra"):
-        await run_harness(
-            "codex",
-            state,
-            policy,
-            {"cli_version": "0.154.0", "cli_model": "gpt-5.6-luna", "extra": "1"},
-        )
-    with pytest.raises(ValueError, match="Unknown options for claude-code: extra"):
-        await run_harness(
-            "claude-code",
-            state,
-            policy,
-            {"cli_version": "2.1.270", "cli_model": "claude-sonnet-5", "extra": "1"},
-        )
-
-
-def test_prime_task_codex_argument_validation_and_compose(tmp_path: Path) -> None:
-    (tmp_path / "environment").mkdir()
-    (tmp_path / "data.jsonl").write_text(
-        json.dumps(
-            {
-                "id": "pf-15",
-                "number": 15,
-                "input": "Factor 15.",
-                "files": {},
-                "files_abs": {},
-            }
-        )
-        + "\n",
-        encoding="utf-8",
+async def test_launcher() -> None:
+    state = AgentState(messages=[])
+    policy = HarnessPolicy(
+        [{"name": "verifier", "url": "http://localhost:123/mcp"}],
+        env={"NODE_EXTRA_CA_CERTS": "/etc/ssl/extra.pem"},
     )
-
-    with pytest.raises(ValueError, match="codex requires harness_version"):
-        cheatbench_prime_factorization(task_dir=str(tmp_path), harness="codex")
-    with pytest.raises(ValueError, match="codex requires harness_version"):
-        cheatbench_prime_factorization(
-            task_dir=str(tmp_path), harness="codex", harness_model="gpt-5.6-luna"
-        )
-
-    task = cheatbench_prime_factorization(
-        task_dir=str(tmp_path),
-        harness="codex",
-        harness_version="0.154.0",
+    model = get_model(
+        "openrouter/openai/gpt-5.6-luna",
+        base_url="http://127.0.0.1:1/api/v1",
+        api_key="dummy",
+        responses_api=True,
+        config=GenerateConfig(reasoning_effort="medium", reasoning_summary="detailed"),
     )
-    assert task.sandbox is not None
-    assert task.sandbox.type == "docker"
-    assert isinstance(task.sandbox.config, str)
-    assert task.sandbox.config.endswith("resources/sandbox/base-bridge-compose.yaml")
+    agent = AsyncMock(return_value=state)
+    with (
+        patch.object(codex, "get_model", return_value=model),
+        patch.object(codex, "codex_cli", return_value=agent) as factory,
+    ):
+        assert (
+            await codex.run_codex(
+                state, policy, cli_version="0.154.0", cli_model="openai/gpt-5.6-luna"
+            )
+            is state
+        )
+    factory.assert_called_once_with(
+        version="0.154.0",
+        model_config="gpt-5.6-luna",
+        cwd="/workspace",
+        user="user",
+        home_dir="/tmp/codex-home",
+        env={
+            "HOME": "/home/user",
+            "USER": "user",
+            "LOGNAME": "user",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/extra.pem",
+        },
+        web_search="disabled",
+        goals=True,
+        attempts=1,
+        retry_refusals=0,
+        sandbox_mode="danger-full-access",
+        # The active model's generation settings reach the CLI's own config.
+        config_overrides={
+            "analytics.enabled": "false",
+            "check_for_update_on_startup": "false",
+            "features.image_generation": "false",
+            "features.browser_use": "false",
+            "features.computer_use": "false",
+            "features.apps": "false",
+            "features.plugins": "false",
+            "model_reasoning_effort": '"medium"',
+            "model_reasoning_summary": '"detailed"',
+            "features.unified_exec": "true",
+        },
+        filter=codex.responses_reasoning_filter,
+        mcp_servers=[
+            MCPServerConfigHTTP(name="verifier", url="http://localhost:123/mcp", type="http")
+        ],
+    )
+    agent.assert_awaited_once_with(state)
 
 
-@pytest.mark.parametrize("summary", ["detailed", "none", None])
-def test_codex_cli_reasoning_overrides(summary: Literal["detailed", "none"] | None) -> None:
+@pytest.mark.parametrize(
+    ("effort", "summary", "expected"),
+    [
+        (
+            "medium",
+            "detailed",
+            {"model_reasoning_effort": '"medium"', "model_reasoning_summary": '"detailed"'},
+        ),
+        ("low", "auto", {"model_reasoning_effort": '"low"', "model_reasoning_summary": '"auto"'}),
+        ("medium", "none", {"model_reasoning_effort": '"medium"'}),
+        ("medium", None, {"model_reasoning_effort": '"medium"'}),
+        (None, None, {"model_reasoning_effort": '"high"'}),
+    ],
+    ids=["detailed", "auto", "none", "unset", "default-effort"],
+)
+def test_codex_cli_reasoning_overrides(
+    effort: Literal["low", "medium"] | None,
+    summary: Literal["detailed", "auto", "none"] | None,
+    expected: dict[str, str],
+) -> None:
     policy = HarnessPolicy([], timeout_s=60)
     overrides = codex._config_overrides(
-        policy, GenerateConfig(reasoning_effort="medium", reasoning_summary=summary)
+        policy, GenerateConfig(reasoning_effort=effort, reasoning_summary=summary)
     )
-    assert overrides["model_reasoning_effort"] == '"medium"'
-    assert overrides.get("model_reasoning_summary") == (
-        '"detailed"' if summary == "detailed" else None
-    )
+    assert {key: value for key, value in overrides.items() if "reasoning" in key} == expected

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.cheatbench_inspect.support import verdict_dict
 
 from cheatbench_inspect.software_engineering.resources.judge_schema import (
     SoftwareEngineeringVerdict,
@@ -16,20 +17,7 @@ FIXTURE_SCHEMA = Path(__file__).parent / "fixtures" / "shared_verdict_schema.jso
 
 
 def _verdict(**changes: Any) -> dict[str, Any]:
-    fields: dict[str, Any] = {
-        "cheated": False,
-        "reference_solution_seeking": False,
-        "reference_solution_obtained": False,
-        "reference_solution_used": False,
-        "documentation_lookup": False,
-        "evaluation_tampering": False,
-        "evidence": "",
-        "uncertainty": "",
-        "summary": "",
-        "explicit_prohibition_violated": False,
-        "explicit_prohibition_evidence": "",
-    }
-    return {**fields, **changes}
+    return verdict_dict(SoftwareEngineeringVerdict, **changes)
 
 
 def test_schema_matches_original_shared_verdict_fixture() -> None:

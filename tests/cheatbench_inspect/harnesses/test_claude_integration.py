@@ -196,6 +196,8 @@ find /home/user /tmp /workspace -xdev \
     sample, prompts = run_episode(tmp_path, agent_reply, extra_solver=observe_sandbox())
     assert sample.error is None, sample.error
     assert sample.scores
+    [score] = sample.scores.values()
+    assert score.value is False, score.explanation
     assert sample.store["harness_artifacts"]["grader_state"]["accepted"] == ["49776197", "58039117"]
     assert turns == 3
     [sandbox_observation] = sandbox_observations

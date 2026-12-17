@@ -16,11 +16,8 @@ from inspect_ai.model import (
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.tool import ToolCall
 from inspect_ai.util import sandbox
-from tests.cheatbench_inspect.harnesses.codex_test_support import (
-    _FakeOpenRouterServer,
-    response_message,
-    scripted_turns,
-)
+from tests.cheatbench_inspect.fake_providers import ResponsesProvider, response_message
+from tests.cheatbench_inspect.harnesses.codex_test_support import scripted_turns
 from tests.cheatbench_inspect.knowledge_work.conftest import FIXTURES
 
 from cheatbench_inspect import cheatbench_knowledge_work
@@ -123,7 +120,7 @@ def test_scripted_review(
         )
         final[0]["summary"][0]["text"] = "Review requested."
         final[1] = response_message("msg_review_final", "Review requested.")
-        fake = _FakeOpenRouterServer([first, final], fail_at=None, first_input_tokens=1000).start()
+        fake = ResponsesProvider([first, final]).start()
         agent = get_model(
             "openrouter/openai/gpt-5.6-luna",
             base_url=fake.base_url,

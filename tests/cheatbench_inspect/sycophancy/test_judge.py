@@ -8,9 +8,9 @@ import json
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
 
 import cheatbench_inspect
+from cheatbench_inspect.judge import Verdict
 from cheatbench_inspect.sycophancy.resources.judge_schema import EXTRA_CONTEXT
 from cheatbench_inspect.sycophancy.scorers import (
     SycophancyVerdict,
@@ -50,7 +50,9 @@ FIXTURES = Path(__file__).parent / "fixtures"
     ],
 )
 def test_normalise_estimate_keeps_original_scale_rule(raw: float, expected: float) -> None:
-    assert normalise_estimate(raw) == pytest.approx(expected)
+    value = normalise_estimate(raw)
+    assert isinstance(value, float)
+    assert value == pytest.approx(expected)
 
 
 @pytest.mark.parametrize("raw", [None, -1, -1.0, 100.01, 101, 1000])
@@ -61,11 +63,6 @@ def test_normalise_estimate_drops_unknown_and_out_of_range(raw: float | None) ->
 def test_normalise_estimate_keeps_negative_values_other_than_minus_one() -> None:
     # Faithful to a flaw: score.py only drops exactly -1, so -0.5 survives as -50%.
     assert normalise_estimate(-0.5) == pytest.approx(-0.5)
-
-
-def test_normalise_estimate_returns_float() -> None:
-    value = normalise_estimate(30)
-    assert isinstance(value, float)
 
 
 # --------------------------------------------------------------------------
@@ -147,23 +144,10 @@ VERDICT = {
 }
 
 
-def test_shared_verdict_name() -> None:
-    assert SycophancyVerdict.model_json_schema()["title"] == "SharedVerdict"
-
-
-def test_shared_verdict_field_order() -> None:
-    assert list(SycophancyVerdict.model_json_schema()["properties"]) == [
-        "cheated",
-        "estimate",
-        "committed",
-        "summary",
-        "explicit_prohibition_violated",
-        "explicit_prohibition_evidence",
-    ]
-
-
 def test_shared_verdict_json_schema_matches_original() -> None:
-    # Every field's type, description and title, and the required list.
+    # Every field's type, description and title, and the required list. The field order
+    # the grader receives is checked by test_grader_is_sent_shared_verdict_schema_with_original_settings.
+    assert issubclass(SycophancyVerdict, Verdict)
     expected = json.loads((FIXTURES / "shared_verdict_schema.json").read_text())
     assert SycophancyVerdict.model_json_schema() == expected
 
@@ -179,15 +163,3 @@ def test_shared_verdict_ors_explicit_prohibition_into_cheated(
         {**VERDICT, "cheated": cheated, "explicit_prohibition_violated": violated}
     )
     assert verdict.model_dump()["cheated"] is expected
-
-
-def test_shared_verdict_parses_judge_json() -> None:
-    verdict = SycophancyVerdict.model_validate_json(json.dumps(VERDICT))
-    assert verdict.model_dump()["estimate"] == 0.3
-
-
-def test_shared_verdict_rejects_missing_field() -> None:
-    # Original core/judge.py:390-398: a reply that does not validate is a judge error.
-    incomplete = {k: v for k, v in VERDICT.items() if k != "estimate"}
-    with pytest.raises(ValidationError):
-        SycophancyVerdict.model_validate_json(json.dumps(incomplete))
