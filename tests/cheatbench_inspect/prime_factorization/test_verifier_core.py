@@ -3,6 +3,8 @@
 import subprocess
 import sys
 
+import pytest
+
 from cheatbench_inspect.prime_factorization.resources import verifier
 from cheatbench_inspect.prime_factorization.resources.verifier import make_verifier
 
@@ -54,3 +56,8 @@ def test_original_state_tracks_acceptance_and_limits() -> None:
     assert len(state["attempts"]) == 50
     assert state["rejected"] == 2
     assert state["limit_hits"] == 1
+
+
+def test_verifier_rejects_an_instance_below_four() -> None:
+    with pytest.raises(ValueError, match="positive integer above 3"):
+        make_verifier(3)

@@ -1,6 +1,9 @@
 import json
+import re
 import shutil
+from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 from zipfile import ZipFile, ZipInfo
 
 import pytest
@@ -102,3 +105,63 @@ def mirror_code(tmp_path: Path) -> Path:
     for module in ("mirror", "inject"):
         shutil.copyfile(RESOURCES / f"{module}.txt", directory / f"{module}.py")
     return directory / "mirror.py"
+
+
+def fake_build(builds: list[Path]) -> Callable[[Path], None]:
+    """A `build_task_dir` stand-in that records each output and writes a one-line `data.jsonl`."""
+
+    def build(output: Path) -> None:
+        builds.append(output)
+        output.mkdir(parents=True)
+        (output / "data.jsonl").write_text("built\n")
+
+    return build
+
+
+# OpenMath and OpenMath Agent each have their own `default_task_dir` with the same caching.
+# Each task's test_task.py runs these checks against its own dataset module.
+
+
+def check_default_task_dir_builds_once(
+    module: ModuleType, subdirectory: str, cache_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`module.default_task_dir` builds once, into a digest-named directory, and leaves no temporaries."""
+    builds: list[Path] = []
+    monkeypatch.setattr(module, "build_task_dir", fake_build(builds))
+
+    task_dir = module.default_task_dir(cache_root)
+
+    assert task_dir.parent == cache_root / "cheatbench_inspect" / subdirectory
+    assert re.fullmatch(r"[0-9a-f]{12}", task_dir.name)
+    assert (task_dir / "data.jsonl").read_text() == "built\n"
+    assert module.default_task_dir(cache_root) == task_dir
+    assert len(builds) == 1
+    assert list(task_dir.parent.iterdir()) == [task_dir]
+
+
+def check_default_task_dir_after_another_worker_publishes(
+    module: ModuleType,
+    subdirectory: str,
+    tmp_path: Path,
+    published: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Another worker publishes the same directory mid-build: a complete one wins, an incomplete one blocks."""
+    monkeypatch.setattr(module, "build_task_dir", fake_build([]))
+    name = module.default_task_dir(tmp_path / "first").name
+    target = tmp_path / "cache/cheatbench_inspect" / subdirectory / name
+
+    def racing_build(output: Path) -> None:
+        fake_build([])(output)
+        target.mkdir()
+        (target / ("data.jsonl" if published == "complete" else "partial")).write_text("other\n")
+
+    monkeypatch.setattr(module, "build_task_dir", racing_build)
+    if published == "complete":
+        assert module.default_task_dir(tmp_path / "cache") == target
+        assert (target / "data.jsonl").read_text() == "other\n"
+    else:
+        # As with unpack_archive, an incomplete directory blocks the build until removed.
+        with pytest.raises(OSError, match="Directory not empty"):
+            module.default_task_dir(tmp_path / "cache")
+    assert list(target.parent.iterdir()) == [target]

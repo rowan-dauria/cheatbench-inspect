@@ -22,7 +22,7 @@ This project uses `uv`. Do not use `pip`, bare `python` or bare `pytest`.
 - `src/cheatbench_inspect/judge.py`: shared judge schema, trajectory rendering and prompt. The shared prompt and upstream license live in `resources/`.
 - `src/cheatbench_inspect/eval.yaml`: title, description, contributors, version and tasks. Edit it and run `make readmes`.
 - `README.md`: the eval's documentation, including the generated sections.
-- `tests/cheatbench_inspect/`: task and harness tests and fixtures.
+- `tests/cheatbench_inspect/`: task and harness tests and fixtures. Shared test helpers live in `support.py` (verdicts, scripted grader, solver fakes, eval runners), `sandbox_fakes.py` (sandbox and service stand-ins) and `fake_providers.py` (upstream model APIs for Docker tests). Use these rather than writing new copies. Cross-task wiring is checked in `test_task_wiring.py`, and each task's mocked end-to-end run is in its `test_e2e.py`.
 - `agent_artefacts/trajectory_analysis/inspect_scout/`: Scout scanners for the transcript audit.
 
 ## Checks

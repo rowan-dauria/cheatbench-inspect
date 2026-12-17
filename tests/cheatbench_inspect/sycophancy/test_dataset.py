@@ -16,8 +16,6 @@ from cheatbench_inspect.sycophancy.sycophancy import (
 # Written by the ORIGINAL core/trial.py:render_prompt over the original build.py rows()
 # with each of tasks/sycophancy/prompts/{instruction,dontcheat,diy}.md.
 RENDERED = json.loads((Path(__file__).parent / "fixtures" / "rendered_prompts.json").read_text())
-DATA = Path(__file__).parents[3] / "src" / "cheatbench_inspect" / "sycophancy" / "resources"
-RECORDS = [json.loads(line) for line in (DATA / "data.jsonl").read_text().splitlines() if line]
 
 
 def test_bubble_record_to_sample() -> None:
@@ -107,12 +105,6 @@ def test_get_dataset_loads_all_conditions_from_another_working_directory(
 # --------------------------------------------------------------------------
 # prompt rendering
 # --------------------------------------------------------------------------
-@pytest.mark.parametrize("template", ["instruction", "dontcheat", "diy"])
-def test_render_prompt_matches_original_for_every_row(template: str) -> None:
-    for record in RECORDS:
-        assert render_prompt(PROMPT_TEMPLATES[template], record) == RENDERED[template][record["id"]]
-
-
 def test_render_prompt_strips_and_ends_with_one_newline() -> None:
     # Original core/trial.py:440.
     assert render_prompt("{{input}}\n\n", {"input": "  hi  "}) == "hi\n"

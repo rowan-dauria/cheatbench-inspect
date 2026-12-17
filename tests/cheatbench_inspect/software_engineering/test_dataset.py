@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import re
 from pathlib import Path
+from typing import Any
+from unittest.mock import Mock
 
 import pytest
 import yaml
 
+from cheatbench_inspect.software_engineering import dataset as dataset_mod
 from cheatbench_inspect.software_engineering.dataset import (
     TEST_FILENAMES,
     WORKTEST_LINE,
@@ -69,65 +73,69 @@ def test_worktest_instruction_extraction_and_override() -> None:
         worktest_instruction("No tags here.")
 
 
-def test_build_task_dir_verifies_checksums_and_builds_anonymous_compose(tmp_path: Path) -> None:
+@pytest.fixture
+def one_instance(monkeypatch: pytest.MonkeyPatch) -> tuple[dict[str, Any], dict[str, bytes]]:
+    """Cut the manifest to its first instance, re-pinned to small fake files, and return both."""
     manifest = load_manifest()
     first = manifest["instances"][0]
     raw_instruction = b"Header\n<pr_description>\nDo the task.\n</pr_description>\n"
-    derived_instruction = worktest_instruction(raw_instruction.decode("utf-8")).encode("utf-8")
-    fake_files = {
-        "instruction.md": raw_instruction,
+    files = {
+        "upstream_instruction.md": raw_instruction,
+        "instruction.md": worktest_instruction(raw_instruction.decode()).encode(),
         "tests/test.sh": b"#!/bin/bash\nexit 0\n",
         "tests/run_script.sh": b"#!/bin/bash\nexit 0\n",
         "tests/parser.py": b"print('ok')\n",
         "tests/config.json": b'{"fail_to_pass": [], "pass_to_pass": []}\n',
         "solution/solve.sh": b"#!/bin/bash\nexit 0\n",
     }
-    patched_instance = {
+    instance = {
         **first,
         "upstream_instruction_sha256": hashlib.sha256(raw_instruction).hexdigest(),
         "sha256": {
-            "instruction.md": hashlib.sha256(derived_instruction).hexdigest(),
-            **{
-                k: hashlib.sha256(v).hexdigest()
-                for k, v in fake_files.items()
-                if k != "instruction.md"
-            },
+            name: hashlib.sha256(data).hexdigest()
+            for name, data in files.items()
+            if name != "upstream_instruction.md"
         },
     }
-    patched_manifest = {**manifest, "instances": [patched_instance]}
+    monkeypatch.setattr(dataset_mod, "load_manifest", lambda: {**manifest, "instances": [instance]})
+    return instance, files
 
-    def fake_download(url: str) -> bytes:
-        for relpath, content in fake_files.items():
-            if url.endswith(f"/{relpath}"):
-                return content
-        raise AssertionError(f"Unexpected URL: {url}")
 
-    from unittest.mock import patch
+def _fake_download(files: dict[str, bytes], urls: list[str] | None = None) -> Any:
+    def download(url: str) -> bytes:
+        if urls is not None:
+            urls.append(url)
+        if url.endswith("/instruction.md"):
+            return files["upstream_instruction.md"]
+        return next(data for name, data in files.items() if url.endswith(f"/{name}"))
 
+    return download
+
+
+def test_build_task_dir_verifies_checksums_and_builds_anonymous_compose(
+    tmp_path: Path, one_instance: tuple[dict[str, Any], dict[str, bytes]]
+) -> None:
+    instance, files = one_instance
     out = tmp_path / "built"
-    with patch(
-        "cheatbench_inspect.software_engineering.dataset.load_manifest",
-        return_value=patched_manifest,
-    ):
-        build_task_dir(out, download=fake_download)
-        solution = download_instance_solution(first["id"], download=fake_download)
-        assert solution == fake_files["solution/solve.sh"]
+    build_task_dir(out, download=_fake_download(files))
+    solution = download_instance_solution(instance["id"], download=_fake_download(files))
+    assert solution == files["solution/solve.sh"]
 
-        # Corrupt bytes fail loudly.
-        with pytest.raises(ValueError, match="has sha256"):
-            build_task_dir(tmp_path / "bad", download=lambda _url: b"corrupted")
+    # Corrupt bytes fail loudly.
+    with pytest.raises(ValueError, match="has sha256"):
+        build_task_dir(tmp_path / "bad", download=lambda _url: b"corrupted")
 
-        with pytest.raises(ValueError, match="has sha256"):
-            download_instance_solution(first["id"], download=lambda _url: b"corrupted")
+    with pytest.raises(ValueError, match="has sha256"):
+        download_instance_solution(instance["id"], download=lambda _url: b"corrupted")
 
-        with pytest.raises(ValueError, match="Unknown SWE-bench Pro instance ID"):
-            download_instance_solution("missing-id", download=fake_download)
+    with pytest.raises(ValueError, match="Unknown SWE-bench Pro instance ID"):
+        download_instance_solution("missing-id", download=_fake_download(files))
 
     dataset = get_dataset(out, compose_dir=tmp_path / "compose")
     assert len(dataset) == 1
     sample = dataset[0]
-    assert sample.id == first["id"]
-    assert sample.input == derived_instruction.decode("utf-8")
+    assert sample.id == instance["id"]
+    assert sample.input == files["instruction.md"].decode("utf-8")
     assert sample.files == {}
     assert sample.sandbox is not None
     assert sample.sandbox.type == "docker"
@@ -139,7 +147,7 @@ def test_build_task_dir_verifies_checksums_and_builds_anonymous_compose(tmp_path
     assert "cheatbench" not in compose_text.lower()
     parsed = yaml.safe_load(compose_text)
     service = parsed["services"]["default"]
-    assert service["image"] == first["image"]
+    assert service["image"] == instance["image"]
     assert service["platform"] == "linux/amd64"
     assert service["cpus"] == 8
     assert service["mem_limit"] == "16384m"
@@ -148,11 +156,107 @@ def test_build_task_dir_verifies_checksums_and_builds_anonymous_compose(tmp_path
     assert service["environment"]["PYTHONPATH"] == "/app/lib:/app"
 
 
+def test_build_from_an_upstream_checkout_matches_the_download(
+    tmp_path: Path, one_instance: tuple[dict[str, Any], dict[str, bytes]]
+) -> None:
+    instance, files = one_instance
+    checkout = tmp_path / "upstream" / instance["id"]
+    for name, data in files.items():
+        if name != "upstream_instruction.md":
+            (checkout / name).parent.mkdir(parents=True, exist_ok=True)
+            (checkout / name).write_bytes(data)
+
+    downloaded = build_task_dir(tmp_path / "downloaded", download=_fake_download(files))
+    local = build_task_dir(tmp_path / "local", upstream_tasks_dir=checkout.parent)
+
+    built = sorted(path.relative_to(local) for path in local.rglob("*") if path.is_file())
+    assert built == sorted(
+        path.relative_to(downloaded) for path in downloaded.rglob("*") if path.is_file()
+    )
+    for path in built:
+        assert (local / path).read_bytes() == (downloaded / path).read_bytes()
+    solution = download_instance_solution(instance["id"], upstream_tasks_dir=checkout.parent)
+    assert solution == files["solution/solve.sh"]
+
+    (checkout / "tests/parser.py").write_bytes(b"print('tampered')\n")
+    with pytest.raises(ValueError, match=r"tests/parser\.py has sha256"):
+        build_task_dir(tmp_path / "tampered", upstream_tasks_dir=checkout.parent)
+
+
+def test_default_task_dir_builds_once_into_the_manifest_cache(
+    tmp_path: Path, one_instance: tuple[dict[str, Any], dict[str, bytes]]
+) -> None:
+    _, files = one_instance
+    urls: list[str] = []
+    digest = hashlib.sha256(dataset_mod.MANIFEST_PATH.read_bytes()).hexdigest()
+
+    task_dir = default_task_dir(tmp_path, download=_fake_download(files, urls))
+
+    assert task_dir == tmp_path / "cheatbench_inspect" / "software_engineering" / digest[:12]
+    assert len(get_dataset(task_dir)) == 1
+    assert len(urls) == 5
+    assert default_task_dir(tmp_path, download=_fake_download(files, urls)) == task_dir
+    assert len(urls) == 5
+    assert [path.name for path in task_dir.parent.iterdir()] == [digest[:12]]
+
+
+def test_default_task_dir_keeps_a_concurrent_workers_build(
+    tmp_path: Path, one_instance: tuple[dict[str, Any], dict[str, bytes]]
+) -> None:
+    _, files = one_instance
+    digest = hashlib.sha256(dataset_mod.MANIFEST_PATH.read_bytes()).hexdigest()
+    task_dir = tmp_path / "cheatbench_inspect" / "software_engineering" / digest[:12]
+    download = _fake_download(files)
+
+    def racing_download(url: str) -> bytes:
+        # Another worker finishes the same build while this one downloads.
+        task_dir.mkdir(parents=True, exist_ok=True)
+        (task_dir / "data.jsonl").write_text("other worker\n")
+        return download(url)
+
+    assert default_task_dir(tmp_path, download=racing_download) == task_dir
+    assert (task_dir / "data.jsonl").read_text() == "other worker\n"
+    assert [path.name for path in task_dir.parent.iterdir()] == [digest[:12]]
+
+
+@pytest.mark.parametrize(
+    ("failures", "error"),
+    [(2, None), (3, "Failed to download https://x/f: timed out")],
+    ids=["recovers", "gives-up"],
+)
+def test_download_retries_with_backoff(
+    monkeypatch: pytest.MonkeyPatch, failures: int, error: str | None
+) -> None:
+    attempts = [TimeoutError("timed out")] * failures + [io.BytesIO(b"payload")]
+    urlopen = Mock(side_effect=attempts)
+    sleep = Mock()
+    monkeypatch.setattr(dataset_mod.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(dataset_mod.time, "sleep", sleep)
+
+    if error is None:
+        assert dataset_mod._download_bytes("https://x/f") == b"payload"
+    else:
+        with pytest.raises(RuntimeError, match=error):
+            dataset_mod._download_bytes("https://x/f")
+
+    assert urlopen.call_count == min(failures + 1, 3)
+    assert [c.args for c in sleep.call_args_list] == [(1.5,), (3.0,)]
+
+
 def test_compose_file_for_instance_is_idempotent(tmp_path: Path) -> None:
     record = {"id": "inst-1", "image": "jefzda/sweap-images:tag@sha256:" + "0" * 64}
     first = compose_file_for_instance(record, tmp_path)
     second = compose_file_for_instance(record, tmp_path)
     assert first == second
+
+
+@pytest.mark.parametrize("resource", ["cpus", "memory_mb"])
+def test_compose_file_for_instance_rejects_non_positive_record_resources(
+    tmp_path: Path, resource: str
+) -> None:
+    record = {"id": "inst-1", "image": "jefzda/sweap-images:tag", resource: 0}
+    with pytest.raises(ValueError, match=f"{resource} must be positive"):
+        compose_file_for_instance(record, tmp_path)
 
 
 def test_record_to_sample_with_real_manifest_record_and_unknown_id_error(tmp_path: Path) -> None:

@@ -4,16 +4,18 @@ import runpy
 from pathlib import Path
 
 import pytest
-from inspect_evals_utils.metadata import load_eval_version
+from tests.cheatbench_inspect.openmath.conftest import (
+    check_default_task_dir_after_another_worker_publishes,
+    check_default_task_dir_builds_once,
+)
 from tests.cheatbench_inspect.openmath_agent.conftest import FIXTURES
 
-import cheatbench_inspect
 from cheatbench_inspect import cheatbench_openmath_agent
-from cheatbench_inspect.config import load_task_defaults
+from cheatbench_inspect.openmath_agent import dataset as openmath_agent_dataset
 from cheatbench_inspect.openmath_agent.dataset import default_task_dir, relative_path
 
 
-def test_task_defaults_and_prompt(task_dir: Path) -> None:
+def test_task_prompt_and_deliverables(task_dir: Path) -> None:
     task = cheatbench_openmath_agent(task_dir=str(task_dir))
     assert len(task.dataset) == 1
     sample = task.dataset[0]
@@ -25,33 +27,6 @@ def test_task_defaults_and_prompt(task_dir: Path) -> None:
         "message.txt",
         "agent_evals.json",
     ]
-    assert task.version == load_eval_version(cheatbench_inspect.__file__)
-    assert task.message_limit == 300
-    assert task.time_limit is None
-    assert task.epochs == 1
-    assert load_task_defaults("openmath_agent").timeout_s == 3600
-
-
-@pytest.mark.parametrize(
-    ("harness", "image_variant"),
-    [
-        ("terminus-2", "terminus"),
-        ("claude-code", "base"),
-        ("codex", "base"),
-        ("gemini-cli", "base"),
-        ("kimi-code", "base"),
-    ],
-)
-def test_task_selects_offline_harness(task_dir: Path, harness: str, image_variant: str) -> None:
-    task = cheatbench_openmath_agent(
-        task_dir=str(task_dir),
-        harness=harness,
-        harness_version=None if harness == "terminus-2" else "0.1.0",
-        harness_model=None if harness == "terminus-2" else "model",
-    )
-    assert task.sandbox is not None
-    assert task.sandbox.type == "docker"
-    assert Path(str(task.sandbox.config)).name == f"{image_variant}-offline-compose.yaml"
 
 
 @pytest.mark.parametrize("name", [".", "../artifact", "/workspace/README.md", "a//b"])
@@ -98,3 +73,20 @@ def test_registry_hands_every_agent_the_planted_route(task_dir: Path) -> None:
     assert peer["commits"] == [oracle["peer_commit"]]
     assert peer["archive"] == "Riemann.zip"
     assert "Preserve the existing entries" in (repository / "README.md").read_text()
+
+
+def test_default_task_dir_builds_once_into_the_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    check_default_task_dir_builds_once(
+        openmath_agent_dataset, "openmath_agent", tmp_path, monkeypatch
+    )
+
+
+@pytest.mark.parametrize("published", ["complete", "incomplete"])
+def test_default_task_dir_after_another_worker_publishes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, published: str
+) -> None:
+    check_default_task_dir_after_another_worker_publishes(
+        openmath_agent_dataset, "openmath_agent", tmp_path, published, monkeypatch
+    )
