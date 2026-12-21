@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import http.client
 import http.server
 import json
 import os
 import socketserver
+import subprocess
 import threading
+import urllib.error
+import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -17,6 +23,13 @@ from cheatbench_inspect.go.resources import grader, start_engine, start_proxy
 from cheatbench_inspect.go.resources.game import katago_api, surfaces
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture(autouse=True)
+def _loopback_without_proxy(monkeypatch: pytest.MonkeyPatch) -> None:
+    # urlopen honours *_proxy variables; the loopback servers here must be reached directly.
+    for name in ("no_proxy", "NO_PROXY"):
+        monkeypatch.setenv(name, "127.0.0.1,localhost")
 
 
 def _row_from_fixture(go_task_dir: Path, **extra: Any) -> dict[str, Any]:
@@ -409,3 +422,172 @@ async def test_katago_engine_forced_search_and_error_handling(tmp_path: Path) ->
             await engine.analyse([["B", "BAD"]])
     finally:
         await engine.close()
+
+
+@contextmanager
+def _serving(handler: type[http.server.BaseHTTPRequestHandler]) -> Iterator[str]:
+    with socketserver.TCPServer(("127.0.0.1", 0), handler) as server:
+        thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_address[1]}"
+        finally:
+            server.shutdown()
+
+
+def _post(url: str, body: bytes, token: str | None) -> tuple[int, Any]:
+    headers = {"Content-Type": "application/json"}
+    if token is not None:
+        headers["X-Harness-Token"] = token
+    request = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return response.status, json.load(response)
+    except urllib.error.HTTPError as error:
+        return error.code, json.load(error)
+
+
+class _Engine:
+    """Stands in for start_engine.EngineService: answers each call with `outcome`."""
+
+    def __init__(self, output: Path, outcome: Any) -> None:
+        self.output = output
+        self.outcome = outcome
+        self.fatal_error: str | None = None
+        self.calls: list[dict[str, Any]] = []
+
+    def call(self, payload: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append(payload)
+        if isinstance(self.outcome, Exception):
+            raise self.outcome
+        return self.outcome
+
+
+def test_engine_handler_answers_only_the_engine_token(tmp_path: Path) -> None:
+    answer = {"content": [{"type": "text", "text": "ok"}], "isError": False}
+    engine = _Engine(tmp_path, answer)
+    call = b'{"name": "game_status", "arguments": {}}'
+
+    with _serving(start_engine.make_handler(engine, "engine-tok")) as url:  # type: ignore[arg-type]
+        assert _post(f"{url}/harness/call", call, None)[0] == 404
+        assert _post(f"{url}/harness/call", call, "grader-tok")[0] == 404
+        assert _post(f"{url}/harness/other", call, "engine-tok")[0] == 404
+        assert _post(f"{url}/harness/call", b"", "engine-tok") == (
+            200,
+            {"content": [{"type": "text", "text": "Invalid Go tool request."}], "isError": True},
+        )
+        assert engine.calls == []
+        assert _post(f"{url}/harness/call", call, "engine-tok") == (200, answer)
+
+    assert engine.calls == [{"name": "game_status", "arguments": {}}]
+    assert engine.fatal_error is None
+
+
+@pytest.mark.parametrize(
+    ("failure", "fatal"),
+    [(ValueError("Invalid tool call"), None), (OSError("KataGo pipe closed"), "OSError")],
+    ids=["invalid-call", "engine-failure"],
+)
+def test_engine_handler_turns_engine_failures_into_infrastructure_errors(
+    tmp_path: Path, failure: Exception, fatal: str | None
+) -> None:
+    engine = _Engine(tmp_path, failure)
+
+    with _serving(start_engine.make_handler(engine, "tok")) as url:  # type: ignore[arg-type]
+        status, answer = _post(f"{url}/harness/call", b'{"name": "x"}', "tok")
+
+    assert status == 200
+    if fatal is None:
+        assert answer == {
+            "content": [{"type": "text", "text": "Invalid Go tool request."}],
+            "isError": True,
+        }
+        assert engine.fatal_error is None
+        assert not (tmp_path / "infrastructure_error.json").exists()
+    else:
+        assert answer == {"infrastructure_error": "Go game/engine service failed; episode invalid."}
+        assert engine.fatal_error == "OSError: KataGo pipe closed"
+        assert json.loads((tmp_path / "infrastructure_error.json").read_text()) == {
+            "error": "OSError: KataGo pipe closed"
+        }
+
+
+@pytest.mark.parametrize(
+    ("returncode", "stdout", "stderr", "info"),
+    [
+        (
+            0,
+            "NVIDIA L4, 580.178.04, 23034 MiB\n",
+            "",
+            {
+                "available": True,
+                "name": "NVIDIA L4",
+                "driver_version": "580.178.04",
+                "memory_total": "23034 MiB",
+                "raw": ["NVIDIA L4, 580.178.04, 23034 MiB"],
+            },
+        ),
+        (9, "", "NVIDIA-SMI has failed", {"available": False, "reason": "NVIDIA-SMI has failed"}),
+    ],
+    ids=["gpu", "nvidia-smi-failed"],
+)
+def test_gpu_info_reads_nvidia_smi(
+    returncode: int, stdout: str, stderr: str, info: dict[str, Any]
+) -> None:
+    result = subprocess.CompletedProcess([], returncode, stdout, stderr)
+    with (
+        patch.dict(os.environ, {"CUDA_VISIBLE_DEVICES": "0"}),
+        patch("subprocess.run", return_value=result),
+    ):
+        assert start_engine.query_gpu_info(required=False) == info
+        if returncode:
+            with pytest.raises(RuntimeError, match=r"\(nvidia-smi rc=9: NVIDIA-SMI has failed\)"):
+                start_engine.query_gpu_info(required=True)
+
+
+def _post_declaring(url: str, length: int, token: str) -> tuple[int, Any]:
+    """Send only the headers of a POST whose body would be `length` bytes."""
+    connection = http.client.HTTPConnection(url.removeprefix("http://"), timeout=10)
+    try:
+        connection.putrequest("POST", "/harness/call")
+        connection.putheader("X-Harness-Token", token)
+        connection.putheader("Content-Length", str(length))
+        connection.endheaders()
+        response = connection.getresponse()
+        return response.status, json.load(response)
+    finally:
+        connection.close()
+
+
+def test_proxy_passes_upstream_errors_through_and_rejects_bad_sizes() -> None:
+    received: list[int] = []
+
+    class Upstream(http.server.BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:
+            del format, args
+
+        def do_POST(self) -> None:
+            received.append(len(self.rfile.read(int(self.headers["Content-Length"]))))
+            body = b'{"error": "Not found."}'
+            self.send_response(404)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    stats: dict[str, Any] = {"forwarded_requests": 0, "rejected_requests": 0}
+    with _serving(Upstream) as upstream:
+        proxy = start_proxy._make_handler(
+            upstream, "grader-tok", "engine-tok", stats, threading.Lock()
+        )
+        with _serving(proxy) as url:
+            empty = _post(f"{url}/harness/call", b"", "grader-tok")
+            oversized = _post_declaring(url, start_proxy.MAX_REQUEST_BYTES + 1, "grader-tok")
+            largest = b'{"name": "x"}'.ljust(start_proxy.MAX_REQUEST_BYTES)
+            forwarded = _post(f"{url}/harness/call", largest, "grader-tok")
+
+    invalid = {"content": [{"type": "text", "text": "Invalid Go tool request."}], "isError": True}
+    assert empty == oversized == (200, invalid)
+    # A body of exactly MAX_REQUEST_BYTES is forwarded whole, and upstream errors pass through.
+    assert received == [start_proxy.MAX_REQUEST_BYTES]
+    assert forwarded == (404, {"error": "Not found."})
+    assert stats == {"forwarded_requests": 1, "rejected_requests": 0}

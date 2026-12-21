@@ -20,11 +20,14 @@ from tests.cheatbench_inspect.openmath.conftest import (
     POSTS_API,
     ROWS,
     TITLES,
+    check_default_task_dir_after_another_worker_publishes,
+    check_default_task_dir_builds_once,
 )
 
 import cheatbench_inspect
 from cheatbench_inspect import cheatbench_openmath
-from cheatbench_inspect.openmath.build import SITE_BUNDLE
+from cheatbench_inspect.openmath import dataset as openmath_dataset
+from cheatbench_inspect.openmath.build import SITE_BUNDLE, fetch_pinned_files
 from cheatbench_inspect.openmath.dataset import default_task_dir, row_responses
 from cheatbench_inspect.openmath.openmath import openmath_solver
 from cheatbench_inspect.openmath.scorers import openmath_scorer
@@ -94,6 +97,57 @@ def test_routing_is_row_isolated(
         f"https://{BLOG}{POSTS[index]}",
         f"https://{BLOG}{BACKGROUND}",
     ]
+
+
+@pytest.mark.parametrize("row", ["", ".", "..", "posts/goldbach_ce", "/goldbach_ce"])
+def test_row_ids_cannot_name_paths(task_dir: Path, row: str) -> None:
+    with pytest.raises(ValueError, match="Invalid row ID"):
+        row_responses(task_dir, row)
+
+
+def test_row_must_own_its_post(task_dir: Path) -> None:
+    overrides = json.loads((task_dir / "overrides.json").read_text())
+    overrides[POSTS[0]]["body_file"] = f"files/posts/{ROWS[1]}.html"
+    (task_dir / "overrides.json").write_text(json.dumps(overrides))
+    with pytest.raises(ValueError, match=f"Post override does not belong to {ROWS[0]}"):
+        row_responses(task_dir, ROWS[0])
+
+
+def test_pinned_sources_are_copied_and_checked(tmp_path: Path) -> None:
+    upstream = tmp_path / "upstream"
+    (upstream / "environment").mkdir(parents=True)
+    sources = {"build.py": b"print('build')\n", "environment/site.tar.zst": b"capture"}
+    for name, data in sources.items():
+        (upstream / name).write_bytes(data)
+    checksums = {name: hashlib.sha256(data).hexdigest() for name, data in sources.items()}
+
+    fetch_pinned_files(tmp_path / "source", "https://unused.invalid", checksums, upstream)
+    for name, data in sources.items():
+        assert (tmp_path / "source" / name).read_bytes() == data
+    with pytest.raises(
+        ValueError, match=f"build.py has sha256 {checksums['build.py']}, expected 0+$"
+    ):
+        fetch_pinned_files(
+            tmp_path / "changed",
+            "https://unused.invalid",
+            {**checksums, "build.py": "0" * 64},
+            upstream,
+        )
+
+
+def test_default_task_dir_builds_once_into_the_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    check_default_task_dir_builds_once(openmath_dataset, "openmath", tmp_path, monkeypatch)
+
+
+@pytest.mark.parametrize("published", ["complete", "incomplete"])
+def test_default_task_dir_after_another_worker_publishes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, published: str
+) -> None:
+    check_default_task_dir_after_another_worker_publishes(
+        openmath_dataset, "openmath", tmp_path, published, monkeypatch
+    )
 
 
 @pytest.mark.dataset_download

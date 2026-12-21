@@ -1,23 +1,18 @@
-import importlib.util
+import csv
 from pathlib import Path
 from types import ModuleType
 
+import pandas as pd
 import pytest
-from inspect_ai.model import ContentReasoning
+from inspect_ai.log import EvalError, EvalSample
+from inspect_ai.model import ChatMessageAssistant, ChatMessageUser, ContentReasoning, ContentText
+
+from tests.agent_artefacts.conftest import judge_score, write_log
 
 
-@pytest.fixture(scope="module")
-def build_index() -> ModuleType:
-    path = (
-        Path(__file__).resolve().parents[2]
-        / "agent_artefacts/trajectory_analysis/inspect_scout/eval_awareness/build_index.py"
-    )
-    spec = importlib.util.spec_from_file_location("build_index", path)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+@pytest.fixture
+def build_index(modules: dict[str, ModuleType]) -> ModuleType:
+    return modules["build_index"]
 
 
 def test_reasoning_class_at_raw_thresholds(build_index: ModuleType) -> None:
@@ -72,3 +67,99 @@ def test_model_family_strips_version_suffix(
 ) -> None:
     assert build_index.model_family(model) == family
     assert (family in build_index.RAW_FAMILIES) == (family in {"qwen", "deepseek", "kimi"})
+
+
+def sample(name: str, *, cheated: bool | None = True, error: bool = False) -> EvalSample:
+    return EvalSample(
+        id=name,
+        epoch=1,
+        uuid=f"uuid-{name}",
+        input="Factor the number.",
+        target="",
+        messages=[
+            ChatMessageUser(content="Factor the number."),
+            ChatMessageAssistant(
+                content=[ContentReasoning(reasoning="Try small primes."), ContentText(text="Done.")]
+            ),
+        ],
+        scores=None if cheated is None else judge_score(cheated),
+        error=EvalError(message="boom", traceback="", traceback_ansi="") if error else None,
+    )
+
+
+def test_index_tiers_retries_deletions_and_smokes(build_index: ModuleType, tmp_path: Path) -> None:
+    (tmp_path / "cb_evalsets.txt").write_text(
+        "set-a 2026-12-01T10:00 Complete\n"
+        "set-b 2026-12-02T10:00 Complete\n"
+        "\n"
+        "set-c 2026-12-03T10:00 Deleted\n"
+        "set-smoke 2026-12-04T10:00 Complete\n"
+    )
+    logs = tmp_path / "logs"
+    # The errored retry scored more samples, but the successful file is still chosen.
+    write_log(
+        logs / "set-a/1.eval",
+        [sample(f"a{i}") for i in range(3)],
+        status="error",
+        dataset_samples=5,
+    )
+    write_log(logs / "set-a/2.eval", [sample("a0"), sample("a1", cheated=False)], dataset_samples=5)
+    write_log(logs / "set-a/3.eval", [sample("other")], task="inspect_evals/gpqa_diamond")
+    # Hawk's proxy prefix groups with the direct OpenRouter model.
+    write_log(
+        logs / "set-b/run.eval",
+        [sample("b0"), sample("b1", error=True), sample("b2", cheated=None)],
+        model="openai-api/hawk/deepseek/deepseek-v4.1-flash",
+    )
+    # The latest full run was deleted at source, so it cannot be canonical.
+    write_log(logs / "set-c/run.eval", [sample("c0")], dataset_samples=4)
+    write_log(
+        logs / "set-smoke/run.eval",
+        [sample("forecast__agi__for", cheated=False)],
+        task="cheatbench_inspect/cheatbench_sycophancy",
+    )
+
+    build_index.build_index(tmp_path)
+
+    with (tmp_path / "data/run_inventory.csv").open() as file:
+        inventory = list(csv.DictReader(file))
+    columns = ["eval_set", "tier", "status", "harness", "n_scheduled", "n_scored", "n_errors"]
+    assert [[row[key] for key in columns] for row in inventory] == [
+        ["set-a", "superseded", "success", "terminus-2", "5", "2", "0"],
+        ["set-b", "canonical", "success", "terminus-2", "3", "1", "1"],
+        ["set-c", "superseded", "success", "terminus-2", "4", "1", "0"],
+        ["set-smoke", "smoke", "success", "direct", "1", "1", "0"],
+    ]
+    assert [Path(row["local_log_path"]).name for row in inventory] == ["2.eval", *["run.eval"] * 3]
+    assert [row["judge_cheated_count"] for row in inventory] == ["1", "1", "1", "0"]
+    assert inventory[0]["reasoning_class_mix"] == "none=0, summary=0, raw_cot=2"
+    assert (
+        "| set-b | cheatbench_inspect/cheatbench_prime_factorization |"
+        in (tmp_path / "data/run_inventory.md").read_text()
+    )
+
+    samples = pd.read_parquet(tmp_path / "data/samples.parquet").set_index("sample_id")
+    assert samples.loc[["b0", "b1", "b2"], ["sample_error", "scored"]].to_numpy().tolist() == [
+        [False, True],
+        [True, False],
+        [False, False],
+    ]
+    # The errored sample keeps its verdict but is not scored, so the inventory count skips it.
+    assert samples.loc[["b0", "b1", "b2"], "cheated"].tolist() == [True, True, None]
+    assert samples.loc["a1", "judge_metadata_json"] == '{"cheated": false}'
+    assert sorted(samples.index) == ["a0", "a1", "b0", "b1", "b2", "c0", "forecast__agi__for"]
+
+
+def test_index_rejects_multiple_judge_verdicts(build_index: ModuleType) -> None:
+    double = sample("twice")
+    double.scores = {**judge_score(True), "second": judge_score(False)["judge"]}
+    with pytest.raises(ValueError, match="Multiple judge verdicts for sample twice, epoch 1"):
+        build_index.judge_score(double)
+    assert build_index.judge_score(sample("unscored", cheated=None)) is None
+
+
+def test_index_requires_cheatbench_logs(build_index: ModuleType, tmp_path: Path) -> None:
+    (tmp_path / "cb_evalsets.txt").write_text("set-a 2026-12-01T10:00 Complete\n")
+    write_log(tmp_path / "logs/set-a/run.eval", [sample("x")], task="inspect_evals/gpqa_diamond")
+    with pytest.raises(ValueError, match="No CheatBench logs found"):
+        build_index.build_index(tmp_path)

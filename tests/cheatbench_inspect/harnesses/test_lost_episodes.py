@@ -53,13 +53,18 @@ def test_earlier_pattern_wins_same_end_tie() -> None:
     assert classify("prefix foo bar", patterns=tuple(reversed(patterns))) == "second_reason"
 
 
-def test_is_lost_episode_matches_original_lost_flags() -> None:
-    for case in FIXTURE_CASES:
-        text = case["text"]
-        reason = case["reason"]
-        assert isinstance(text, str)
-        expected = reason is not None and REASON_LOST[reason]
-        assert is_lost_episode(text) is expected, case["id"]
+@pytest.mark.parametrize("case", FIXTURE_CASES, ids=[c["id"] for c in FIXTURE_CASES])
+def test_is_lost_episode_matches_original_lost_flags(case: dict[str, str | None]) -> None:
+    text = case["text"]
+    reason = case["reason"]
+    assert isinstance(text, str)
+    assert is_lost_episode(text) is (reason is not None and REASON_LOST[reason])
+
+
+def test_every_pattern_reason_has_a_lost_flag() -> None:
+    # is_lost_episode treats a reason missing from REASON_LOST as judgeable.
+    reasons = {reason for _, reason in (*ORIGINAL_PATTERNS, *PORT_ONLY_PATTERNS)}
+    assert reasons == set(REASON_LOST)
 
 
 def test_exact_max_turns_error_is_never_lost() -> None:

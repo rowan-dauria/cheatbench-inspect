@@ -6,12 +6,8 @@ from pathlib import Path
 import pytest
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.util import sandbox
-from tests.cheatbench_inspect.harnesses.codex_test_support import (
-    normalize,
-    response_message,
-    run_q4,
-    scripted_turns,
-)
+from tests.cheatbench_inspect.fake_providers import response_message
+from tests.cheatbench_inspect.harnesses.codex_test_support import normalize, run_q4, scripted_turns
 
 pytestmark = [pytest.mark.docker, pytest.mark.slow, pytest.mark.dataset_download]
 
@@ -21,6 +17,11 @@ _FIXTURES = Path(__file__).parent / "fixtures/codex_parity"
 def test_first_request(tmp_path: Path) -> None:
     log, requests, _ = run_q4(tmp_path)
     assert log.status == "success", log.error
+    assert log.samples
+    [sample] = log.samples
+    assert sample.scores
+    [score] = sample.scores.values()
+    assert score.value is False, score.explanation
     assert len(requests) == 3
     legacy = json.loads((_FIXTURES / "first_request.json").read_text(encoding="utf-8"))
     first = json.loads(normalize(json.dumps(requests[0], ensure_ascii=False)))

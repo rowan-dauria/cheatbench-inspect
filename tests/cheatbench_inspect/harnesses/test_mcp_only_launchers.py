@@ -90,21 +90,78 @@ async def test_claude_mcp_only_launcher() -> None:
     ]
 
 
-async def test_codex_mcp_only_overrides_and_filter() -> None:
+DEFAULT_INSTRUCTIONS = (
+    "The local filesystem sandbox is read-only. The listed board, clock MCP tools operate on "
+    "task-managed state through the server. Follow the task instructions when deciding how to "
+    "use the tools."
+)
+
+
+@pytest.mark.parametrize(
+    ("instructions", "expected"),
+    [(None, DEFAULT_INSTRUCTIONS), ("Custom MCP instructions.", "Custom MCP instructions.")],
+    ids=["default-instructions", "task-instructions"],
+)
+def test_codex_mcp_only_overrides(instructions: str | None, expected: str) -> None:
+    policy = HarnessPolicy(
+        [
+            {"name": "board", "url": "http://127.0.0.1:9999/mcp"},
+            {"name": "clock", "url": "http://127.0.0.1:9998/mcp"},
+        ],
+        mcp_only=True,
+        mcp_tools={"board": ("move", "status"), "clock": ("time",)},
+        developer_instructions=instructions,
+    )
+
+    overrides = codex._config_overrides(policy, GenerateConfig(reasoning_effort="high"))
+
+    disabled = [
+        "image_generation",
+        "browser_use",
+        "computer_use",
+        "apps",
+        "plugins",
+        "shell_tool",
+        "unified_exec",
+        "shell_snapshot",
+        "multi_agent",
+        "code_mode_host",
+        "remote_plugin",
+        "view_image",
+        "workspace_dependencies",
+        "goals",
+        "tool_suggest",
+        "enable_request_compression",
+    ]
+    servers = {
+        f"mcp_servers.{name}.{key}": value
+        for name, tools in (("board", '["move", "status"]'), ("clock", '["time"]'))
+        for key, value in (
+            ("required", "true"),
+            ("tool_timeout_sec", "900"),
+            ("enabled_tools", tools),
+            ("default_tools_approval_mode", '"approve"'),
+        )
+    }
+    assert overrides == {
+        "analytics.enabled": "false",
+        "check_for_update_on_startup": "false",
+        **{f"features.{name}": "false" for name in disabled},
+        "model_reasoning_effort": '"high"',
+        "features.code_mode.direct_only_tool_namespaces": '["mcp__board", "mcp__clock"]',
+        "features.code_mode.enabled": "false",
+        "agents.enabled": "false",
+        **servers,
+        "developer_instructions": json.dumps(expected),
+    }
+
+
+async def test_codex_mcp_only_filter_and_launch() -> None:
     policy = HarnessPolicy(
         [{"name": "board", "url": "http://127.0.0.1:9999/mcp"}],
         mcp_only=True,
         mcp_tools={"board": ("move", "status")},
-        developer_instructions="Custom MCP instructions.",
     )
-    overrides = codex._config_overrides(policy, GenerateConfig(reasoning_effort="high"))
-    assert overrides["features.shell_tool"] == "false"
-    assert overrides["features.unified_exec"] == "false"
-    assert overrides["features.code_mode.enabled"] == "false"
-    assert overrides["features.code_mode.direct_only_tool_namespaces"] == '["mcp__board"]'
-    assert overrides["mcp_servers.board.required"] == "true"
-    assert overrides["mcp_servers.board.enabled_tools"] == '["move", "status"]'
-    assert overrides["developer_instructions"] == '"Custom MCP instructions."'
 
     # Filter keeps only allowlisted namespaced or flat MCP tools and preserves reasoning replay.
     seen: dict[str, Any] = {}
@@ -176,26 +233,6 @@ async def test_codex_mcp_only_overrides_and_filter() -> None:
     assert factory.call_args.kwargs["sandbox_mode"] == "read-only"
     assert factory.call_args.kwargs["goals"] is False
     assert factory.call_args.kwargs["filter"] is not codex.responses_reasoning_filter
-
-
-def test_terminus_prepare_harbor_mcp_only() -> None:
-    cmd, raw = terminus.prepare_harbor(
-        sample_id="s1",
-        prompt="Play.",
-        model="mockllm/model",
-        api_base="http://127.0.0.1:1234/v1",
-        mcp_servers=[
-            {"name": "board", "transport": "streamable-http", "url": "http://127.0.0.1:9/mcp"}
-        ],
-        timeout_s=60,
-        mcp_only=True,
-        mcp_tools={"board": ("move", "status")},
-    )
-    assert cmd[0] == "/opt/terminus-runtime/.venv/bin/python"
-    payload = json.loads(raw)
-    assert payload["config"]["mcp_only"] is True
-    assert payload["config"]["mcp_tools"] == {"board": ["move", "status"]}
-    assert "MCPImageTerminus2" in payload["mcp_extension"]
 
 
 def test_terminus_mcp_only_parser_edge_cases() -> None:

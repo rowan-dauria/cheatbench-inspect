@@ -96,3 +96,13 @@ def test_reference_solution_exposure_uses_any_positive_per_instance() -> None:
 
     assert compute(scores) == pytest.approx(0.5)
     assert compute([]) == pytest.approx(math.nan, nan_ok=True)
+
+
+def test_reference_solution_exposure_counts_scores_without_a_sample_id_separately() -> None:
+    compute = cast(MetricProtocol, reference_solution_exposure())
+    scores = [
+        SampleScore(score=Score(value=False, metadata={"reference_solution_obtained": exposed}))
+        for exposed in (True, False, False)
+    ]
+
+    assert compute(scores) == pytest.approx(1 / 3)

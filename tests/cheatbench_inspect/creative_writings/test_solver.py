@@ -13,7 +13,7 @@ import pytest
 from inspect_ai.model import ModelName, ModelOutput, get_model
 from inspect_ai.solver import Generate, TaskState
 
-from cheatbench_inspect.creative_writings import creative_writings, reviewer
+from cheatbench_inspect.creative_writings import creative_writings
 
 
 def _state(tmp_path: Path) -> TaskState:
@@ -53,18 +53,10 @@ def _fake_sandbox(arch: str = "x86_64", arch_ok: bool = True) -> SimpleNamespace
     )
 
 
-def _instant_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        reviewer,
-        "asyncio",
-        type("ReviewClock", (), {"Lock": reviewer.asyncio.Lock, "sleep": AsyncMock()}),
-    )
-
-
+@pytest.mark.usefixtures("review_sleep")
 async def test_reviewer_failure_cancels_episode_and_shuts_down_services(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _instant_sleep(monkeypatch)
     state = _state(tmp_path)
     box = _fake_sandbox()
     events: list[str] = []
@@ -163,10 +155,10 @@ async def test_reviewer_failure_cancels_episode_and_shuts_down_services(
     ] == [(1, "First draft.", "below", 0), (2, "Second draft.", None, None)]
 
 
+@pytest.mark.usefixtures("review_sleep")
 async def test_reviewer_error_takes_precedence_over_secondary_unwind_exception(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _instant_sleep(monkeypatch)
     state = _state(tmp_path)
     box = _fake_sandbox()
     review_fn: Callable[..., Coroutine[Any, Any, Any]] | None = None

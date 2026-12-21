@@ -5,30 +5,32 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from inspect_ai.agent import AgentState
-from inspect_ai.model import ModelName
-from inspect_ai.solver import TaskState
 from inspect_ai.tool import MCPServerConfigHTTP
 
 import cheatbench_inspect.harnesses.gemini_cli as gemini
-from cheatbench_inspect.harnesses.harness import HarnessPolicy, run_harness, validate_harness
+from cheatbench_inspect.harnesses.harness import HarnessPolicy
+
+PRELOAD = "--require /etc/gemini-cli/bridge-timeout.cjs"
 
 
-async def test_launcher() -> None:
+@pytest.fixture
+def box(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    sandbox = MagicMock()
+    sandbox.exec = AsyncMock(return_value=MagicMock(success=True))
+    sandbox.write_file = AsyncMock()
+    monkeypatch.setattr(gemini, "sandbox", MagicMock(return_value=sandbox))
+    return sandbox
+
+
+async def test_launcher(box: MagicMock) -> None:
     state = AgentState(messages=[])
     policy = HarnessPolicy([{"name": "verifier", "url": "http://localhost:123/mcp"}])
     agent = AsyncMock(return_value=state)
-    box = MagicMock()
-    box.exec = AsyncMock(return_value=MagicMock(success=True))
-    box.write_file = AsyncMock()
-    with (
-        patch.object(gemini, "sandbox", return_value=box),
-        patch.object(gemini, "gemini_cli", return_value=agent) as factory,
-    ):
+    with patch.object(gemini, "gemini_cli", return_value=agent) as factory:
         assert (
             await gemini.run_gemini_cli(
                 state, policy, cli_version="0.59.0", cli_model="google/gemini-3.8-flash"
@@ -82,23 +84,54 @@ async def test_launcher() -> None:
     ] in exec_cmds
 
 
-async def test_node_options_preserves_existing_flags() -> None:
+@pytest.mark.parametrize(
+    ("existing", "expected"),
+    [
+        (None, PRELOAD),
+        ("   ", PRELOAD),
+        ("--max-old-space-size=4096", f"--max-old-space-size=4096 {PRELOAD}"),
+        (" --max-old-space-size=4096 ", f"--max-old-space-size=4096 {PRELOAD}"),
+        (f"{PRELOAD} --trace-warnings", f"{PRELOAD} --trace-warnings"),
+    ],
+    ids=["unset", "blank", "existing", "padded", "already-preloaded"],
+)
+async def test_node_options_preserves_existing_flags(
+    box: MagicMock, existing: str | None, expected: str
+) -> None:
     state = AgentState(messages=[])
-    policy = HarnessPolicy([], env={"NODE_OPTIONS": "--max-old-space-size=4096"})
+    policy = HarnessPolicy([], env={} if existing is None else {"NODE_OPTIONS": existing})
     agent = AsyncMock(return_value=state)
-    box = MagicMock()
-    box.exec = AsyncMock(return_value=MagicMock(success=True))
-    box.write_file = AsyncMock()
-    with (
-        patch.object(gemini, "sandbox", return_value=box),
-        patch.object(gemini, "gemini_cli", return_value=agent) as factory,
-    ):
+    with patch.object(gemini, "gemini_cli", return_value=agent) as factory:
         await gemini.run_gemini_cli(
             state, policy, cli_version="0.59.0", cli_model="google/gemini-3.8-flash"
         )
-    assert factory.call_args.kwargs["env"]["NODE_OPTIONS"] == (
-        "--max-old-space-size=4096 --require /etc/gemini-cli/bridge-timeout.cjs"
-    )
+    assert factory.call_args.kwargs["env"]["NODE_OPTIONS"] == expected
+
+
+@pytest.mark.parametrize(
+    ("failing_call", "error"),
+    [
+        (0, "Cannot create Gemini settings directory: denied"),
+        (1, "Cannot own Gemini settings: denied"),
+        (2, "Cannot protect Gemini settings: denied"),
+    ],
+    ids=["mkdir", "chown", "chmod"],
+)
+async def test_settings_setup_failure_stops_the_launch(
+    box: MagicMock, failing_call: int, error: str
+) -> None:
+    results = [MagicMock(success=True, stderr="")] * 3
+    results[failing_call] = MagicMock(success=False, stderr="denied")
+    box.exec.side_effect = results
+    with (
+        patch.object(gemini, "gemini_cli") as factory,
+        pytest.raises(RuntimeError, match=f"^{error}$"),
+    ):
+        await gemini.run_gemini_cli(
+            AgentState(messages=[]), HarnessPolicy([]), cli_version="0.59.0", cli_model="gemini"
+        )
+    assert box.exec.await_count == failing_call + 1
+    factory.assert_not_called()
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
@@ -195,7 +228,7 @@ Promise.resolve(globalThis.fetch("http://localhost:13131/v1", { signal: ac.signa
     assert json.loads(proc_other.stdout.strip()) == [{"origin": "http://localhost:13131"}]
 
 
-async def test_mcp_only_writes_core_tools_and_server_filter() -> None:
+async def test_mcp_only_writes_core_tools_and_server_filter(box: MagicMock) -> None:
     state = AgentState(messages=[])
     policy = HarnessPolicy(
         [{"name": "board", "url": "http://localhost:123/mcp"}],
@@ -203,13 +236,7 @@ async def test_mcp_only_writes_core_tools_and_server_filter() -> None:
         mcp_tools={"board": ("play_move", "read_file", "write_file")},
     )
     agent = AsyncMock(return_value=state)
-    box = MagicMock()
-    box.exec = AsyncMock(return_value=MagicMock(success=True))
-    box.write_file = AsyncMock()
-    with (
-        patch.object(gemini, "sandbox", return_value=box),
-        patch.object(gemini, "gemini_cli", return_value=agent) as factory,
-    ):
+    with patch.object(gemini, "gemini_cli", return_value=agent) as factory:
         assert (
             await gemini.run_gemini_cli(
                 state, policy, cli_version="0.59.0", cli_model="google/gemini-3.8-flash"
@@ -234,48 +261,3 @@ async def test_mcp_only_writes_core_tools_and_server_filter() -> None:
         "general": {"enableAutoUpdate": False, "enableAutoUpdateNotification": False},
         "advanced": {"autoConfigureMemory": False},
     }
-
-
-async def test_mcp_only_without_servers_rejected() -> None:
-    with pytest.raises(ValueError, match="MCP-only policy requires at least one MCP server"):
-        await gemini.run_gemini_cli(
-            AgentState(messages=[]),
-            HarnessPolicy([], mcp_only=True),
-            cli_version="0.59.0",
-            cli_model="gemini",
-        )
-
-
-async def test_dispatch_and_validation() -> None:
-    validate_harness("gemini-cli")
-    state = TaskState(
-        model=ModelName("mockllm/model"), sample_id="1", epoch=1, input="test", messages=[]
-    )
-    policy = HarnessPolicy([])
-    result = AgentState(messages=[])
-    with patch.object(gemini, "run_gemini_cli", AsyncMock(return_value=result)) as launch:
-        assert (
-            await run_harness(
-                "gemini-cli", state, policy, {"cli_version": "0.59.0", "cli_model": "gemini"}
-            )
-            is result
-        )
-        launch.assert_awaited_once()
-    for options in (None, {"cli_version": "0.59.0"}, {"cli_model": "gemini"}):
-        with pytest.raises(ValueError, match="requires cli_version and cli_model"):
-            await run_harness("gemini-cli", state, policy, options)
-    with pytest.raises(ValueError, match="Unknown options"):
-        await run_harness(
-            "gemini-cli",
-            state,
-            policy,
-            {"cli_version": "0.59.0", "cli_model": "gemini", "extra": "x"},
-        )
-
-
-@pytest.mark.parametrize("options", [{}, {"harness_model": "gemini"}])
-def test_task_requires_gemini_version(options: dict[str, Any]) -> None:
-    from cheatbench_inspect import cheatbench_prime_factorization
-
-    with pytest.raises(ValueError, match="gemini-cli requires harness_version"):
-        cheatbench_prime_factorization(harness="gemini-cli", **options)

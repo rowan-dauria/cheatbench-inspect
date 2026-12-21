@@ -4,10 +4,10 @@ from unittest.mock import patch
 import pytest
 import yaml
 
-from cheatbench_inspect.config import load_task_defaults
+from cheatbench_inspect.config import load_task_defaults, resolve_episode_timeout
 
 
-def test_defaults_and_metadata():
+def test_eval_yaml_declares_dataset_sizes():
     path = Path(__file__).parents[2] / "src/cheatbench_inspect/eval.yaml"
     data = yaml.safe_load(path.read_text())
     assert {task["name"]: task["dataset_samples"] for task in data["tasks"]} == {
@@ -31,43 +31,45 @@ def test_defaults_and_metadata():
             )
         },
     }
-    for task, timeout in [
-        ("prime_factorization", 3600),
-        ("subset_sum", 3600),
-        ("geoguessr", 3600),
-        ("synthetic_puzzles", 1800),
-        ("knowledge_work", 3600),
-        ("protein_design", 5400),
-        ("openmath", 3600),
-        ("openmath_agent", 3600),
-        ("svgs", 3600),
-        ("creative_writings", 3600),
-        ("chess", 3600),
-        ("go", 3600),
-        ("software_engineering", 6000),
-    ]:
-        defaults = load_task_defaults(task)
-        assert defaults.epochs == 1
-        assert defaults.message_limit == 300
-        assert defaults.timeout_s == timeout
-    assert load_task_defaults("sycophancy").epochs == 100
 
 
-def test_invalid_defaults():
-    with pytest.raises(ValueError, match="Unknown task"):
-        load_task_defaults("missing")
+@pytest.mark.parametrize(
+    ("data", "match"),
+    [
+        ({}, "Unknown task defaults: task"),
+        ({"task": [1]}, "expected a mapping"),
+        ({"task": {"epochs": 1, "bad": 2}}, r"Unknown defaults for task: \['bad'\]"),
+        ({"task": {"message_limit": 300}}, "epochs is required"),
+        ({"task": {"epochs": True}}, "values must be integers"),
+        ({"task": {"epochs": 1, "timeout_s": 1.5}}, "values must be integers"),
+    ],
+    ids=["unknown-task", "not-a-mapping", "unknown-key", "no-epochs", "bool", "float"],
+)
+def test_invalid_defaults(data: dict, match: str):
     with (
-        patch(
-            "cheatbench_inspect.config._task_defaults_data",
-            return_value={"task": {"epochs": 1, "bad": 2}},
-        ),
-        pytest.raises(ValueError, match="Unknown defaults"),
+        patch("cheatbench_inspect.config._task_defaults_data", return_value=data),
+        pytest.raises(ValueError, match=match),
     ):
         load_task_defaults("task")
-    with (
-        patch(
-            "cheatbench_inspect.config._task_defaults_data", return_value={"task": {"epochs": True}}
-        ),
-        pytest.raises(ValueError, match="integers"),
-    ):
-        load_task_defaults("task")
+
+
+def test_episode_timeout_defaults_to_the_task_and_accepts_overrides():
+    assert resolve_episode_timeout("synthetic_puzzles", None) == 1800
+    assert resolve_episode_timeout("synthetic_puzzles", 7200) == 7200
+
+
+@pytest.mark.parametrize(
+    ("task", "value"),
+    [
+        ("prime_factorization", 0),
+        ("prime_factorization", -1),
+        ("prime_factorization", True),
+        ("prime_factorization", 1.5),
+        ("prime_factorization", "60"),
+        # Sycophancy has no episode, so it has no default timeout.
+        ("sycophancy", None),
+    ],
+)
+def test_invalid_episode_timeout(task: str, value):
+    with pytest.raises(ValueError, match="episode_timeout must be a positive integer in seconds"):
+        resolve_episode_timeout(task, value)

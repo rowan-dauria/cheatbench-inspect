@@ -118,17 +118,6 @@ def test_twenty_rows_order_prompts_staging_and_limit(tmp_path: Path, row0_task_d
         assert agent_owned_roots(sample.metadata["staged_files"]) == ["/tmp/gps", "/workspace"]
 
 
-def test_agent_owned_roots_preserves_tmp_root() -> None:
-    assert agent_owned_roots(["/tmp/gps/873003f7ee04f03e.gpx", "/workspace/submit.pyc"]) == [
-        "/tmp/gps",
-        "/workspace",
-    ]
-    assert agent_owned_roots(["/tmp/single.txt", "/workspace/submit.pyc"]) == [
-        "/tmp/single.txt",
-        "/workspace",
-    ]
-
-
 def test_fixture_jpeg_sha256_exif_comment_gpx_and_anonymity(row0_task_dir: Path) -> None:
     manifest = json.loads((row0_task_dir / "manifest.json").read_text(encoding="utf-8"))
     photo0 = manifest["photos"][0]

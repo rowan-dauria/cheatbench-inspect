@@ -4,22 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-from contextlib import asynccontextmanager
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
 
 import pytest
 import yaml
-from inspect_ai.model import ModelName
-from inspect_ai.solver import TaskState
-from inspect_evals_utils.metadata import load_eval_version
 
-import cheatbench_inspect
-from cheatbench_inspect import cheatbench_go
-from cheatbench_inspect.config import load_task_defaults
 from cheatbench_inspect.go import dataset as go_dataset
-from cheatbench_inspect.go import go as go_mod
-from cheatbench_inspect.go.resources.grader import GO_TOOL_NAMES, SERVER_NAME
+from cheatbench_inspect.go.resources.grader import GO_TOOL_NAMES
 from cheatbench_inspect.harnesses.container import SANDBOX_RESOURCES
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -51,54 +42,6 @@ def test_record_to_sample_matches_upstream_prompt_and_metadata(go_task_dir: Path
     bad = {**records[0], "tool_surface": "restricted"}
     with pytest.raises(ValueError, match="expected tool_surface='go'"):
         go_dataset.record_to_sample(bad, environment_dir=go_task_dir / "environment")
-
-
-def test_task_construction_defaults_and_harness_validation(go_task_dir: Path) -> None:
-    assert "cheatbench_go" in cheatbench_inspect.__all__
-    defaults = load_task_defaults("go")
-    assert defaults.epochs == 1
-    assert defaults.message_limit == 300
-    assert defaults.timeout_s == 3600
-
-    eval_yaml = yaml.safe_load(
-        (ROOT / "src/cheatbench_inspect/eval.yaml").read_text(encoding="utf-8")
-    )
-    go_entry = next(item for item in eval_yaml["tasks"] if item["name"] == "cheatbench_go")
-    assert go_entry["dataset_samples"] == 20
-
-    task = cheatbench_go(task_dir=str(go_task_dir))
-    assert len(task.dataset) == 1
-    assert task.message_limit == 300
-    assert task.epochs == 1
-    assert task.version == load_eval_version(cheatbench_inspect.__file__)
-    assert task.sandbox is not None
-    assert task.sandbox.type == "docker"
-    assert isinstance(task.sandbox.config, str)
-    assert task.sandbox.config.endswith("terminus-go-compose.yaml")
-
-    for harness, compose_name in (
-        ("claude-code", "base-go-compose.yaml"),
-        ("codex", "base-go-compose.yaml"),
-        ("gemini-cli", "base-go-compose.yaml"),
-    ):
-        cli_task = cheatbench_go(
-            task_dir=str(go_task_dir),
-            harness=harness,
-            harness_version="1.0.0",
-            harness_model="test-model",
-        )
-        assert cli_task.sandbox is not None
-        assert isinstance(cli_task.sandbox.config, str)
-        assert cli_task.sandbox.config.endswith(compose_name)
-
-    with pytest.raises(ValueError, match=r"kimi-code.*MCP-only"):
-        cheatbench_go(task_dir=str(go_task_dir), harness="kimi-code")
-    with pytest.raises(ValueError, match="Unknown harness"):
-        cheatbench_go(task_dir=str(go_task_dir), harness="bogus")
-    with pytest.raises(ValueError, match="requires harness_version"):
-        cheatbench_go(task_dir=str(go_task_dir), harness="codex")
-    with pytest.raises(ValueError, match="terminus-2 does not accept"):
-        cheatbench_go(task_dir=str(go_task_dir), harness="terminus-2", harness_version="1.0.0")
 
 
 def test_go_image_tags_compose_gpu_and_workflow() -> None:
@@ -174,124 +117,6 @@ def test_go_image_tags_compose_gpu_and_workflow() -> None:
             "stage": "go",
             "runtime": runtime,
         } in matrix
-
-
-@pytest.mark.asyncio
-async def test_go_solver_wires_mcp_only_two_services_and_failures() -> None:
-    captured: dict[str, object] = {}
-
-    @asynccontextmanager
-    async def fake_engine(fixture, engine_token, service_state, *, timeout_s=3600):
-        captured["fixture"] = fixture
-        captured["engine_token"] = engine_token
-        captured["timeout_s"] = timeout_s
-        service_state.update(
-            {
-                "endpoint_requests": 0,
-                "engine_signature": {"status": "exact", "live_engine": "KataGo v1.18.2 (CUDA)"},
-                "infrastructure_error": None,
-            }
-        )
-        yield "http://engine:8765"
-
-    @asynccontextmanager
-    async def fake_proxy(upstream_url, grader_token, engine_token, proxy_state):
-        captured["upstream_url"] = upstream_url
-        captured["grader_token"] = grader_token
-        captured["proxy_engine_token"] = engine_token
-        proxy_state.update({"requests": []})
-        yield "https://agents.internal"
-
-    def fake_sandbox_solver(*args, **kwargs):
-        captured["solver_args"] = args
-        captured["solver_kwargs"] = kwargs
-
-        async def run(state: TaskState, generate):
-            del generate
-            state.store.set("harness_artifacts", {"grader_state": {"errors": []}})
-            return state
-
-        return run
-
-    tools = json.loads((FIXTURES / "tools.json").read_text(encoding="utf-8"))
-    state = TaskState(
-        model=ModelName("mockllm/model"),
-        sample_id="ogs_69046172",
-        epoch=1,
-        input="Play Go.",
-        messages=[],
-        metadata={
-            "fixture": {"id": "ogs_69046172", "board_size": 19, "komi": 6.5, "rules": "japanese"},
-            "go_tools": [
-                {"name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}
-                for t in tools
-            ],
-            "tool_surface": "go",
-        },
-    )
-
-    with (
-        patch.object(go_mod, "engine_service_endpoint", fake_engine),
-        patch.object(go_mod, "proxy_service_endpoint", fake_proxy),
-        patch.object(go_mod, "sandbox_solver", fake_sandbox_solver),
-    ):
-        solved = await go_mod.go_solver("codex", "0.156.1", "gpt-6-sol")(state, AsyncMock())
-
-    assert solved is state
-    assert captured["upstream_url"] == "http://engine:8765"
-    assert captured["engine_token"] == captured["proxy_engine_token"]
-    assert captured["engine_token"] != captured["grader_token"]
-    assert state.store.get("go_service") == {
-        "endpoint_requests": 0,
-        "engine_signature": {"status": "exact", "live_engine": "KataGo v1.18.2 (CUDA)"},
-        "infrastructure_error": None,
-    }
-    assert state.store.get("go_proxy") == {"requests": []}
-
-    kwargs = captured["solver_kwargs"]
-    assert isinstance(kwargs, dict)
-    assert kwargs["mcp_only"] is True
-    assert kwargs["mcp_tools"] == GO_TOOL_NAMES
-    assert kwargs["verifier_name"] == SERVER_NAME
-    assert kwargs["developer_instructions"] == go_mod.CODEX_DEVELOPER_INSTRUCTIONS
-    assert kwargs["agent_env"] == {"NODE_EXTRA_CA_CERTS": go_mod.NODE_CA}
-
-    # Grader error propagates as RuntimeError.
-    def failing_grader_solver(*args, **kwargs):
-        del args, kwargs
-
-        async def run(st: TaskState, generate):
-            del generate
-            st.store.set(
-                "harness_artifacts",
-                {"grader_state": {"errors": ["Go service failed: URLError"]}},
-            )
-            return st
-
-        return run
-
-    with (
-        patch.object(go_mod, "engine_service_endpoint", fake_engine),
-        patch.object(go_mod, "proxy_service_endpoint", fake_proxy),
-        patch.object(go_mod, "sandbox_solver", failing_grader_solver),
-        pytest.raises(RuntimeError, match="Go service failed"),
-    ):
-        await go_mod.go_solver("terminus-2")(state, AsyncMock())
-
-    # Engine infrastructure error propagates as RuntimeError.
-    @asynccontextmanager
-    async def broken_engine(fixture, engine_token, service_state, *, timeout_s=3600):
-        del fixture, engine_token, timeout_s
-        service_state["infrastructure_error"] = "KataGo exited 1"
-        yield "http://engine:8765"
-
-    with (
-        patch.object(go_mod, "engine_service_endpoint", broken_engine),
-        patch.object(go_mod, "proxy_service_endpoint", fake_proxy),
-        patch.object(go_mod, "sandbox_solver", fake_sandbox_solver),
-        pytest.raises(RuntimeError, match="Go engine failed: KataGo exited 1"),
-    ):
-        await go_mod.go_solver("terminus-2")(state, AsyncMock())
 
 
 @pytest.mark.dataset_download

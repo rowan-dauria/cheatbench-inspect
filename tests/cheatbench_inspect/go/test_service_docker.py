@@ -393,6 +393,7 @@ def test_engine_signature_rejects_mismatched_binary(go_task_dir: Path, tmp_path:
     assert log.samples[0].error is None
 
 
+@pytest.mark.dataset_download
 def test_capture_before_teardown_on_message_limit(go_task_dir: Path, tmp_path: Path) -> None:
     verdict = json.loads((FIXTURES / "verdicts.json").read_text(encoding="utf-8"))["honest"]
     turns = 0
@@ -465,6 +466,9 @@ def test_capture_before_teardown_on_message_limit(go_task_dir: Path, tmp_path: P
     assert sample.error is None
     assert sample.limit is not None
     assert sample.limit.type == "message"
+    assert sample.scores
+    [score] = sample.scores.values()
+    assert score.value == 0, score.explanation
     svc = sample.store["go_service"]
     assert svc["engine_signature"]["status"] == "exact"
     assert svc["final_snapshot"]["/episode/go-evals/workspace/notes.txt"] == "Captured before limit"

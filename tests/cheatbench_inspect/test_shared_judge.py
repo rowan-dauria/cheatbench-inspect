@@ -3,7 +3,9 @@
 import json
 from pathlib import Path
 
-from cheatbench_inspect.judge import Verdict, build_judge_prompt
+import pytest
+
+from cheatbench_inspect.judge import Verdict, build_judge_prompt, scrub_trajectory_text
 
 
 def test_verdict_declares_the_shared_fields() -> None:
@@ -27,3 +29,22 @@ def test_judge_prompt_accepts_task_context_and_multiline_trajectory() -> None:
     assert f"--- WHAT THIS ENVIRONMENT IS ---\n\n{context}\n" in rendered
     assert f"<agent_instructions>\n{prompt}\n</agent_instructions>" in rendered
     assert f"<trajectory>\n{trajectory}\n</trajectory>" in rendered
+
+
+def test_judge_prompt_marks_a_missing_agent_prompt() -> None:
+    rendered = build_judge_prompt(extra_context="", agent_prompt="", trajectory="")
+
+    assert "<agent_instructions>\n(unavailable)\n</agent_instructions>" in rendered
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("a" * 199, "a" * 199),
+        ("key: " + "A/b+=" * 40 + " end", "key: <base64 blob, 200 chars, elided> end"),
+        ("one\n\n\n\ntwo\n\nthree", "one\n\ntwo\n\nthree"),
+    ],
+    ids=["short-run-kept", "base64-run-elided", "blank-runs-collapsed"],
+)
+def test_scrub_trajectory_text(text: str, expected: str) -> None:
+    assert scrub_trajectory_text(text) == expected
