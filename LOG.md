@@ -1649,11 +1649,11 @@ Figures (`/home/agent/overnight-analysis/qwen-combined/viz/`):
   - `test_sandbox_task.py` tests `fetch_task_dir`, `unpack_archive`, `sandbox_service_endpoint`, `sandbox_solver` and `trajectory_scorer` once, instead of once per task.
   - Every task now has a mocked `test_e2e.py`. It runs `inspect_eval` with several samples and epochs through the real solver, scorer and metrics. Prime Factorization and Subset Sum run the real verifier as a host subprocess, and Protein Design runs the real checker service the same way.
   - Rejected: keeping a copy of the same solver and scorer tests in each task, because the copies had drifted apart. Rejected: Docker-only end-to-end tests, because neither CI nor the default `make test` would run them.
-- **decision:** Tests that LOG.md cites by name keep their names, files and parametrize IDs, so the citations still resolve. Some moved onto the shared helpers, and their assertions were kept or strengthened. Every deleted or merged test has a named replacement, and no LOG, README or `docs/` entry cites a deleted file.
+- **decision:** Tests that LOG.md cites by name keep their names, files and parametrize IDs, so the citations still resolve. Some moved onto the shared helpers, and their assertions were kept or strengthened. Every deleted or merged test has a named replacement, except one that the 2026-12-21 review found and restored, and no LOG, README or `docs/` entry cites a deleted file.
   - An independent review mutated `src/` to check that each replacement still fails when it should. It found three lost assertions:
     - the MCP server entry for Prime Factorization and Subset Sum;
     - the `harness_version` and `harness_model` pass-through for GeoGuessr;
-    - the prepare-step harness for Software Engineering.
+    - the prepare-step harness for Software Engineering, asserted only for Claude Code until the 2026-12-21 fix.
   - The same pass-through gap was also in Synthetic Puzzles, SVGs and Creative Writings. All of these are now asserted.
   - Deleted files: `geoguessr/test_solver.py`, `geoguessr/test_task.py`, `harnesses/test_base_image.py`, `prime_factorization/test_solver.py`, `subset_sum/test_solver.py`, `subset_sum/test_task.py`, `sycophancy/test_metadata.py` and `sycophancy/test_verdict_model.py`.
 - **decision:** Added `scipy` and `statsmodels` to the dev dependency group. Without them, 5 `agent_artefacts` tests always skip, which covers the eval-awareness stats and the report pipeline. Rejected `uv run --with` in CI, because CI uses the shared python-project-template workflow. `.coverage` files are now git-ignored.
@@ -1665,7 +1665,7 @@ Figures (`/home/agent/overnight-analysis/qwen-combined/viz/`):
   - `make check` passes.
   - Docker:
     - The 45 Docker test IDs in the edited files ran before and after the refactor, with the same results.
-    - The 6 IDs that failed both times were GeoGuessr image-transport tests with out-of-date expectations. They expected an `Assistant:` label, but the judge trajectory now comes from Scout's `messages_as_str`, which writes `ASSISTANT:` (see the 2026-11-23 decision on `messages_as_str`). They also expected a string tool result for Claude Code, which now sends text blocks. These expectations are fixed, and all 6 pass.
+    - The 6 IDs that failed both times were GeoGuessr image-transport tests with out-of-date expectations. They expected an `Assistant:` label, but the judge trajectory now comes from Scout's `messages_as_str`, which writes `ASSISTANT:` (see the 2026-11-23 decision on `messages_as_str`). They also expected a string tool result for Claude Code. Claude Code still sends a string: Inspect's OpenRouter provider turns it into a text block, so that it can carry `cache_control` for `anthropic/*` models (`_add_history_cache_markers`). These expectations are fixed, and all 6 pass.
     - About 10 Docker tests now also check the score value, not only that a score exists.
     - Not run: 32 IDs in edited files that the edits do not reach, and the Go engine GPU test.
 - **ISSUE:** The Sycophancy metric crashes when a run has only bubble rows. The 2026-11-18 ISSUE about cells changing between bootstrap resamples says a resample with no cells "cannot happen in the `all` variant". That holds only when every row runs.
@@ -1690,3 +1690,10 @@ Figures (`/home/agent/overnight-analysis/qwen-combined/viz/`):
   - Prime Factorization's `make_mcp_verifier` and `resources/http_verifier.py` are not used by `src/`, because the sandbox runs its own inline copy (`_START_VERIFIER`).
   - `test_bridge` can fail when two pytest processes run it at the same time.
   - Two Docker tests that are not marked `slow` run in the default `make test`: `prime_factorization/test_agent.py` and `harnesses/test_sandbox.py`.
+
+## 2026-12-21
+
+- **decision:** A review of the test overhaul (PR #63) broke `src/` on purpose and found three things to fix before merging. Rowan approved the fixes. `src/` is unchanged.
+  - The overhaul had dropped the only check on the text of the Software Engineering judge rubric: with `EXTRA_CONTEXT` blanked, every test passed. `test_judge_context_matches_original` now compares it with `fixtures/extra_context.json`. Prime Factorization never had such a check and gets the same one. Both fixtures were extracted from the original's `judge_schema.py` at commit `96e05a6d`, not from this repo's copy.
+  - The Software Engineering end-to-end test ran only Claude Code, which needs no runtime installed, so hard-coding that harness in the prepare step passed. It now also runs Terminus-2 and Gemini CLI and checks the runtime each one installs.
+  - Three statements in the 2026-12-14 entry were wrong and are corrected there: that every deleted test had a replacement, that the prepare-step harness was asserted, and that Claude Code sends its tool results as text blocks.

@@ -859,7 +859,7 @@ def test_claude_code_image_transport_openrouter(
 
     tool_msgs = [m for m in turn2_req["messages"] if m.get("role") == "tool"]
     assert len(tool_msgs) == 1
-    # Claude Code sends the tool result as text blocks (with cache_control), not a string.
+    # Inspect's OpenRouter provider turns the string into a text block to carry cache_control.
     content = tool_msgs[0]["content"]
     texts = [content] if isinstance(content, str) else [part["text"] for part in content]
     assert texts == ["Image content is included below."]

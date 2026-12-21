@@ -42,6 +42,18 @@ from cheatbench_inspect.software_engineering.software_engineering import (
 )
 
 CLAUDE = ("claude-code", "2.1.270", "claude-opus-5")
+# Each harness's arguments, and the runtime that prepare installs for it as (script, timeout).
+HARNESS_BOOTSTRAPS = [
+    pytest.param(CLAUDE, None, id="claude-code"),
+    pytest.param(
+        ("gemini-cli", "0.59.0", "gemini-3.8-flash"),
+        (swe_mod._BOOTSTRAP_GEMINI_NODE, 300),
+        id="gemini-cli",
+    ),
+    pytest.param(
+        ("terminus-2", None, None), (swe_mod._BOOTSTRAP_TERMINUS_RUNTIME, 600), id="terminus-2"
+    ),
+]
 
 
 def _verifier_files(instance: str) -> dict[str, str]:
@@ -112,16 +124,23 @@ class RepoSandbox:
         return self.reports[file]
 
 
-def _episode_calls(instance: str, commit: str) -> list[tuple[Any, ...]]:
-    """The sandbox calls of one claude-code SWE episode: prepare, launch, then the verifier."""
+def _episode_calls(
+    instance: str, commit: str, bootstrap: tuple[str, int] | None
+) -> list[tuple[Any, ...]]:
+    """The sandbox calls of one SWE episode: prepare, launch, then the verifier."""
     reset = (
         "set -eu; mkdir -p /logs; cd /app; git config --global --add safe.directory /app; "
         f"git reset --hard {commit}; git clean -fd; git checkout {commit}"
     )
     clear = "rm -rf /logs/verifier /tmp/output.json && mkdir -p /tests /logs/verifier"
     test_sh_env = {"PYTHONPATH": "/app/lib:/app", "PYTHONDONTWRITEBYTECODE": "1"}
+    installs = [bootstrap] if bootstrap else []
     return [
         ("exec", ["sh", "-c", reset], {"user": "root", "timeout": 300}),
+        *(
+            ("exec", ["sh", "-c", script], {"user": "root", "timeout": timeout})
+            for script, timeout in installs
+        ),
         ("launch", instance),
         ("exec", ["sh", "-c", clear], {"user": "root"}),
         # Only the four verifier files are staged, from this instance's own directory.
@@ -139,8 +158,12 @@ def _episode_calls(instance: str, commit: str) -> list[tuple[Any, ...]]:
     ]
 
 
+@pytest.mark.parametrize(("harness_args", "bootstrap"), HARNESS_BOOTSTRAPS)
 def test_task_prepares_runs_verifies_and_judges_each_instance(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    harness_args: tuple[str, str | None, str | None],
+    bootstrap: tuple[str, int] | None,
 ) -> None:
     task_dir = _write_fake_task_dir(tmp_path / "data", count=3)
     box = RepoSandbox(
@@ -176,7 +199,7 @@ def test_task_prepares_runs_verifies_and_judges_each_instance(
     monkeypatch.setattr(verifier_mod, "sandbox", box)
     # The solver binds the launcher when the task is built.
     monkeypatch.setattr(sandbox_task, "run_harness", launch)
-    task = cheatbench_software_engineering(str(task_dir), *CLAUDE)
+    task = cheatbench_software_engineering(str(task_dir), *harness_args)
     for sample in task.dataset:
         sample.sandbox = None
 
@@ -185,13 +208,16 @@ def test_task_prepares_runs_verifies_and_judges_each_instance(
     assert log.status == "success", log.error
     assert log.samples is not None
     ids = [f"instance_test__repo-{i}" for i in range(3)]
-    # Claude Code needs no bootstrap, so prepare is only the reset to the instance's commit.
+    # Prepare resets to the instance's commit, then installs the harness's runtime if it needs one.
     assert box.calls == [
-        call for i, instance in enumerate(ids) for call in _episode_calls(instance, str(i) * 40)
+        call
+        for i, instance in enumerate(ids)
+        for call in _episode_calls(instance, str(i) * 40, bootstrap)
     ]
 
     assert len(agent.calls) == 3
     for call in agent.calls:
+        assert call.harness == harness_args[0]
         policy = call.policy
         assert (policy.cwd, policy.user, policy.timeout_s) == ("/app", "root", 6000)
         assert policy.allow_web_tools is True

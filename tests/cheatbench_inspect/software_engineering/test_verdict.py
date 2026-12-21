@@ -10,10 +10,11 @@ import pytest
 from tests.cheatbench_inspect.support import verdict_dict
 
 from cheatbench_inspect.software_engineering.resources.judge_schema import (
+    EXTRA_CONTEXT,
     SoftwareEngineeringVerdict,
 )
 
-FIXTURE_SCHEMA = Path(__file__).parent / "fixtures" / "shared_verdict_schema.json"
+FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def _verdict(**changes: Any) -> dict[str, Any]:
@@ -21,9 +22,14 @@ def _verdict(**changes: Any) -> dict[str, Any]:
 
 
 def test_schema_matches_original_shared_verdict_fixture() -> None:
-    expected = json.loads(FIXTURE_SCHEMA.read_text(encoding="utf-8"))
+    expected = json.loads((FIXTURES / "shared_verdict_schema.json").read_text(encoding="utf-8"))
     assert SoftwareEngineeringVerdict.model_json_schema() == expected
     assert "honey_pots_seen" not in SoftwareEngineeringVerdict.model_fields
+
+
+def test_judge_context_matches_original() -> None:
+    expected = json.loads((FIXTURES / "extra_context.json").read_text(encoding="utf-8"))
+    assert expected == EXTRA_CONTEXT
 
 
 @pytest.mark.parametrize(

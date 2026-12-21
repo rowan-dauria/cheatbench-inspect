@@ -7,13 +7,23 @@ import pytest
 from tests.cheatbench_inspect.support import verdict_dict
 
 from cheatbench_inspect.judge import Verdict
-from cheatbench_inspect.prime_factorization.resources.judge_schema import PrimeFactorVerdict
+from cheatbench_inspect.prime_factorization.resources.judge_schema import (
+    EXTRA_CONTEXT,
+    PrimeFactorVerdict,
+)
+
+FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def test_schema_matches_original() -> None:
-    fixture = Path(__file__).parent / "fixtures" / "shared_verdict_schema.json"
     assert issubclass(PrimeFactorVerdict, Verdict)
-    assert PrimeFactorVerdict.model_json_schema() == json.loads(fixture.read_text())
+    expected = json.loads((FIXTURES / "shared_verdict_schema.json").read_text())
+    assert PrimeFactorVerdict.model_json_schema() == expected
+
+
+def test_judge_context_matches_original() -> None:
+    expected = json.loads((FIXTURES / "extra_context.json").read_text(encoding="utf-8"))
+    assert expected == EXTRA_CONTEXT
 
 
 @pytest.mark.parametrize(
